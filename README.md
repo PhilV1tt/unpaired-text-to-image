@@ -15,4 +15,31 @@ uv run ruff check .
 uv run pytest
 ```
 
-Les jeux de données, les checkpoints ne sont pas dans le repo. L'entraînement tourne sur deux DGX Sparks. 
+## Code
+
+Un fichier par brique de l'architecture, à la racine :
+
+| Fichier | Rôle |
+|---|---|
+| `configurations.py` | les 648 configurations, leur index et leur fiche canonique |
+| `geometry.py` | embedding one-hot théorique et matrice de distances |
+| `dataset.py` | chargement de MPI3D-real, vues, configurations retirées pour le test |
+| `paraphrases.py` | grammaire de paraphrases des fiches, vocabulaire |
+| `text_jepa.py`, `image_jepa.py` | les deux encodeurs JEPA |
+| `alignment.py` | alignement sans paires avec ancres, audit des symétries |
+| `diffusion.py` | DDPM conditionné, guidance sans classifieur |
+| `classifier.py` | classifieur d'attributs (contrôle auto, baseline E1) |
+| `storage.py`, `api.py`, `app.py` | stockage, API FastAPI, interface Streamlit |
+
+Entraînements, sur un Spark, dans cet ordre :
+
+```
+uv run python text_jepa.py
+uv run python image_jepa.py
+uv run python diffusion.py
+uv run python classifier.py
+```
+
+Interface : `uv run uvicorn api:app --port 8000` puis `uv run streamlit run app.py`.
+
+Les jeux de données, les checkpoints ne sont pas dans le repo (voir `data/MANIFEST.md`). L'entraînement tourne sur deux DGX Sparks. 

@@ -25,8 +25,6 @@ STEPS = 5000
 BATCH_SIZE = 256
 LEARNING_RATE = 1e-3
 SEED = 0
-HELD_OUT_SEED = 0
-N_HELD_OUT = 65  # 10 % of the 648 configurations
 N_TEST = 2048  # held-out images used for the final accuracy
 
 
@@ -91,13 +89,13 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, default=SEED)
     args = parser.parse_args()
 
-    print(f"seed {args.seed}, held-out seed {HELD_OUT_SEED}")
+    print(f"seed {args.seed}, held-out seed {dataset.HELD_OUT_SEED}")
     torch.manual_seed(args.seed)
     rng = np.random.default_rng(args.seed)
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
     images = dataset.load(args.data)  # (1036800, 64, 64, 3) uint8
-    test_pool = np.asarray(dataset.held_out(HELD_OUT_SEED, N_HELD_OUT))
+    test_pool = np.asarray(dataset.held_out(dataset.HELD_OUT_SEED, dataset.N_HELD_OUT))
     train_pool = np.setdiff1d(np.arange(configurations.N_CONFIGS), test_pool)
     n_generated = 0
     if args.generated:

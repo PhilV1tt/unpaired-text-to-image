@@ -16,6 +16,8 @@ SHAPE = configurations.SHAPE
 N_CONFIGS = configurations.N_CONFIGS
 N_POSITIONS = 40  # values of each arm axis
 N_VIEWS = N_POSITIONS**2  # photos per configuration
+HELD_OUT_SEED = 0  # every training script uses the same split, or the test leaks
+N_HELD_OUT = 65  # 10 % of the 648 configurations
 
 
 def load(path: str) -> np.ndarray:

@@ -3,7 +3,7 @@
 The condition is a vector (B, DIM): the embedding of the image by the frozen image JEPA
 during training, a text embedding rotated into the image space at generation.
 Sources: Ho, Jain & Abbeel 2020 (arXiv:2006.11239), Ho & Salimans 2022 (arXiv:2207.12598).
-Train: uv run python diffusion.py [--data mpi3d_real.npz] [--steps 100000]
+Train: uv run python diffusion.py [--data mpi3d_real.npz] [--steps 100000] [--channels 32]
 """
 
 import argparse
@@ -141,6 +141,8 @@ if __name__ == "__main__":
     parser.add_argument("--learning-rate", type=float, default=LEARNING_RATE)
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--drop", type=float, default=DROP)
+    parser.add_argument("--channels", type=int, default=CHANNELS)
+    parser.add_argument("--out", default="checkpoints/diffusion.pt")
     args = parser.parse_args()
 
     print(f"seed {args.seed}, held-out seed {dataset.HELD_OUT_SEED}")
@@ -155,7 +157,7 @@ if __name__ == "__main__":
     encoder.load_state_dict(torch.load("checkpoints/image_jepa.pt", map_location=device))
     encoder.eval()
 
-    model = UNet().to(device)
+    model = UNet(args.channels).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
     os.makedirs("checkpoints", exist_ok=True)
     for step in range(args.steps):
@@ -173,4 +175,4 @@ if __name__ == "__main__":
         if step % 100 == 0:
             print(f"step {step}: loss {value.item():.4f}")
         if step % 1000 == 0 or step == args.steps - 1:
-            torch.save(model.state_dict(), "checkpoints/diffusion.pt")
+            torch.save(model.state_dict(), args.out)

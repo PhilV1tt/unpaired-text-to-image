@@ -6,7 +6,7 @@ arXiv:2610.39302, with the same pairs of configurations as the image JEPA. Loss 
 follow its public recipe, github.com/galilai-group/prh-proof (MIT): LeJEPA._compute_loss and
 EppsPulley in stable_pretraining/methods/lejepa.py at revision ab836bf, and the optim block
 of train.py.
-Train: uv run python text_jepa.py [--steps 5000] [--seed 0] [--out checkpoints/text_jepa.pt]
+Train: uv run python text_jepa.py [--steps 20000] [--seed 0] [--out checkpoints/text_jepa.pt]
 """
 
 import argparse
@@ -32,7 +32,7 @@ LAMBDA = 0.02  # weight of SIGReg (paper, section 3)
 SLICES = 1024  # random directions of SIGReg (paper, appendix B)
 N_PARAPHRASES = 8  # wordings averaged by embed_all, per configuration
 
-STEPS = 5000  # not tuned
+STEPS = 20000  # control.py, 5 anchors: 4 to 19 % of two seeds matched at 5000, 61 to 100 % here
 BATCH_SIZE = 512  # configurations per step: 1024 embeddings, as the paper's 2 + 2 views
 LEARNING_RATE = 5e-4  # with WEIGHT_DECAY, the warmup and the cosine decay, from train.py
 WEIGHT_DECAY = 0.05

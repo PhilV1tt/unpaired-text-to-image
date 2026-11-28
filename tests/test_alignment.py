@@ -1,11 +1,10 @@
 import itertools
 
 import numpy as np
-import pytest
 from scipy.stats import ortho_group
 
 import geometry
-from alignment import audit, base_anchors, match, procrustes
+from alignment import audit, base_anchors, match, procrustes, whiten
 from configurations import FACTORS, N_CONFIGS, SHAPE, decode
 
 SEED = 0
@@ -25,8 +24,15 @@ def test_base_anchors() -> None:
     configs = [decode(i) for i in base_anchors(5, np.random.default_rng(SEED))]
     for values, n in zip(zip(*configs, strict=True), SHAPE, strict=True):
         assert len(set(values)) == min(5, n)  # all distinct, or every value of a small factor
-    with pytest.raises(ValueError):
-        _ = base_anchors(7, np.random.default_rng(SEED))
+    assert len(set(base_anchors(32, np.random.default_rng(SEED)))) == 32
+
+
+def test_whiten() -> None:
+    rng = np.random.default_rng(SEED)
+    X = rng.standard_normal((200, 8)) * np.arange(1, 9)
+    R = ortho_group.rvs(8, random_state=rng)
+    assert np.allclose(np.cov(whiten(X).T, bias=True), np.eye(8))
+    assert np.allclose(whiten(X @ R), whiten(X) @ R)
 
 
 def test_match_with_base_anchors() -> None:

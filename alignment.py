@@ -55,13 +55,23 @@ def match(
     return perm
 
 
+def whiten(embeddings: np.ndarray) -> np.ndarray:
+    """Centred embeddings with identity covariance; a rotation of the input rotates the output."""
+    X = embeddings - embeddings.mean(axis=0)
+    values, vectors = np.linalg.eigh(X.T @ X / len(X))  # (k,), (k, k)
+    return X @ vectors / np.sqrt(values) @ vectors.T  # (N, k)
+
+
 def base_anchors(m: int, rng: np.random.Generator) -> np.ndarray:
-    """m configuration indices with pairwise distinct values on every factor that has m values."""
-    if m > max(SHAPE):
-        raise ValueError(f"{m} anchors asked, no factor has more than {max(SHAPE)} values")
+    """m configuration indices; the first ones have pairwise distinct values on every factor."""
     values = [rng.permutation(n) for n in SHAPE]
-    # a factor with fewer than m values cycles through all of them
-    return np.array([configurations.encode(tuple(v[i % len(v)] for v in values)) for i in range(m)])
+    # a factor with fewer values than anchors cycles through all of them
+    base = [configurations.encode(tuple(v[i % len(v)] for v in values)) for i in range(min(m, 6))]
+    if m <= len(base):
+        return np.array(base)
+    # past the base, more anchors only add pairs to fit the rotation: any other configuration
+    others = rng.permutation(np.setdiff1d(np.arange(N_CONFIGS), base))[: m - len(base)]
+    return np.concatenate([base, others])
 
 
 def audit(embeddings: np.ndarray) -> dict[str, list[tuple[int, int]]]:

@@ -30,7 +30,7 @@ app = FastAPI()
 
 
 class Alignment(BaseModel):
-    anchors: int = Field(5, ge=1, le=max(configurations.SHAPE))  # images Léa labels by hand
+    anchors: int = Field(5, ge=1, le=64)  # images Léa labels by hand
     seed: int = 0
 
 
@@ -84,7 +84,8 @@ def align(body: Alignment) -> dict:
     image = image_jepa.embed_all(image_model, dataset.load(str(DATA)))  # (N_CONFIGS, DIM)
     anchors = alignment.base_anchors(body.anchors, rng)  # configurations whose pair Léa gives
     pairs = np.stack([anchors, anchors], axis=1)  # (m, 2), image index and text index
-    perm = alignment.match(image, text, pairs, rng)  # image i <-> text perm[i]
+    # image i <-> text perm[i]; whitened because match assumes a pure rotation
+    perm = alignment.match(alignment.whiten(image), alignment.whiten(text), pairs, rng)
     np.save(CHECKPOINTS / "alignment.npy", alignment.procrustes(text[perm], image))
     accuracy = float(np.mean(perm == np.arange(configurations.N_CONFIGS)))
     return {"anchors": [int(a) for a in anchors], "accuracy": accuracy}

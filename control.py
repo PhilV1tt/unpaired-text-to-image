@@ -75,7 +75,11 @@ if __name__ == "__main__":
     for m in (0, args.anchors):
         configs = alignment.base_anchors(m, rng).astype(int)
         anchors = np.stack([np.argsort(truth)[configs], configs], axis=1)  # (m, 2)
-        found = alignment.match(first[truth], second, anchors, rng) == truth
+        # a learned embedding is not exactly whitened, and match assumes a pure rotation
+        found = (
+            alignment.match(alignment.whiten(first[truth]), alignment.whiten(second), anchors, rng)
+            == truth
+        )
         print(
             f"seed against seed, {m} anchors: {found.mean():.1%} of the configurations "
             f"matched, {found[held_out].mean():.1%} of the held-out ones"

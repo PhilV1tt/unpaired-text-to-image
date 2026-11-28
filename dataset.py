@@ -58,14 +58,17 @@ def denormalize(images: np.ndarray) -> np.ndarray:
 
 
 def views(
-    images: np.ndarray, config_index: np.ndarray, rng: np.random.Generator
+    images: np.ndarray,
+    config_index: np.ndarray,
+    neighbour_index: np.ndarray,
+    rng: np.random.Generator,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Two photos of each configuration at two different random arm positions."""
-    config_index = np.asarray(config_index)  # (B,)
+    """A photo of each configuration and a photo of its neighbour, at two arm positions."""
+    config_index, neighbour_index = np.asarray(config_index), np.asarray(neighbour_index)  # (B,)
     first = rng.integers(N_VIEWS, size=config_index.shape)
     second = (first + rng.integers(1, N_VIEWS, size=config_index.shape)) % N_VIEWS
-    rows = config_index * N_VIEWS
-    return images[rows + first], images[rows + second]  # each is (B, 64, 64, 3)
+    # each is (B, 64, 64, 3)
+    return images[config_index * N_VIEWS + first], images[neighbour_index * N_VIEWS + second]
 
 
 def held_out(seed: int, n: int) -> np.ndarray:

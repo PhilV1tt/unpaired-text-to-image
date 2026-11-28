@@ -1,7 +1,8 @@
-"""Image JEPA: a small CNN trained with LeJEPA on pairs of photos of one configuration.
+"""Image JEPA: a small CNN trained with LeJEPA on pairs of photos of two neighbours.
 
-The two views of a pair are two arm positions of the same configuration, with no
-augmentation: colour is an attribute to keep. Loss from Balestriero & LeCun, LeJEPA,
+The two views of a pair are a photo of a configuration and a photo of one of its neighbours
+(neighbours.py, the same pairs of configurations as the text JEPA), at two arm positions,
+with no augmentation: colour is an attribute to keep. Loss from Balestriero & LeCun, LeJEPA,
 arXiv:2511.08544, Listing 1 (SIGReg) and Listing 2 (LeJEPA).
 Train: uv run python image_jepa.py [--data mpi3d_real.npz] [--steps 20000]
 """
@@ -16,6 +17,7 @@ from torch import nn
 
 import configurations
 import dataset
+import neighbours
 
 N_CONFIGS = configurations.N_CONFIGS
 
@@ -103,6 +105,7 @@ if __name__ == "__main__":
     images = dataset.load(args.data)  # (1036800, 64, 64, 3) uint8
     test_pool = dataset.held_out(dataset.HELD_OUT_SEED, dataset.N_HELD_OUT)
     train_pool = np.setdiff1d(np.arange(N_CONFIGS), test_pool)
+    K = neighbours.kernel(train_pool)  # (len(train_pool), len(train_pool))
 
     model = Encoder().to(device)
     optimizer = torch.optim.AdamW(
@@ -110,8 +113,10 @@ if __name__ == "__main__":
     )
     scheduler = torch.optim.lr_scheduler.LinearLR(optimizer, start_factor=0.01, total_iters=WARMUP)
     for step in range(args.steps):
-        chosen = rng.choice(train_pool, args.batch_size)
-        first, second = dataset.views(images, chosen, rng)  # each is (B, 64, 64, 3)
+        chosen = rng.integers(len(train_pool), size=args.batch_size)
+        moved = neighbours.draw(K, chosen, rng)  # view 2 shows a neighbour of view 1
+        # each is (B, 64, 64, 3)
+        first, second = dataset.views(images, train_pool[chosen], train_pool[moved], rng)
         x = torch.as_tensor(dataset.normalize(np.concatenate([first, second])))  # (2B, 3, 64, 64)
         z = model(x.to(device)).view(2, args.batch_size, DIM)  # (V, B, DIM)
         value = lejepa(z)

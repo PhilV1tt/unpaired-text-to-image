@@ -54,20 +54,22 @@ def test_normalize_roundtrip() -> None:
     assert np.array_equal(denormalize(x), images)
 
 
-def test_views_share_the_configuration() -> None:
+def test_views_show_the_configuration_and_its_neighbour() -> None:
     # fake images: 3 configurations, every pixel of a photo holds its row
     n_views = N_POSITIONS**2
     images = np.arange(3 * n_views)[:, None, None, None] * np.ones((1, 2, 2, 3), dtype=int)
     config_index = np.array([2, 0, 1, 2] * 50)
-    a, b = views(images, config_index, np.random.default_rng(0))
+    neighbour_index = np.array([2, 1, 1, 0] * 50)
+    a, b = views(images, config_index, neighbour_index, np.random.default_rng(0))
     assert a.shape == b.shape == (200, 2, 2, 3)
     assert np.array_equal(a[:, 0, 0, 0] // n_views, config_index)
-    assert np.array_equal(b[:, 0, 0, 0] // n_views, config_index)
+    assert np.array_equal(b[:, 0, 0, 0] // n_views, neighbour_index)
 
 
 def test_views_are_two_different_positions() -> None:
     images = np.arange(N_POSITIONS**2)  # one configuration, the "image" is its row
-    a, b = views(images, np.zeros(5000, dtype=int), np.random.default_rng(0))
+    zeros = np.zeros(5000, dtype=int)
+    a, b = views(images, zeros, zeros, np.random.default_rng(0))
     assert np.all(a != b)
 
 

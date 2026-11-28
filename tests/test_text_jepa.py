@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 import torch
 
+import neighbours
 import paraphrases
 import text_jepa
 from configurations import N_CONFIGS, decode
@@ -45,10 +46,12 @@ def test_a_few_steps_lower_the_loss() -> None:
     rng = np.random.default_rng(0)
     model = Encoder()
     optimizer = torch.optim.AdamW(model.parameters(), lr=text_jepa.LEARNING_RATE)
+    K = neighbours.kernel(np.arange(N_CONFIGS))
     values = []
     for _ in range(5):
-        configs = [decode(i) for i in rng.choice(N_CONFIGS, 16)]
-        captions = [paraphrases.paraphrase(c, rng) for _ in range(2) for c in configs]
+        chosen = rng.integers(N_CONFIGS, size=16)
+        configs = np.concatenate([chosen, neighbours.draw(K, chosen, rng)])
+        captions = [paraphrases.paraphrase(decode(i), rng) for i in configs]
         z = model(torch.as_tensor(paraphrases.tokenize(captions))).view(2, 16, DIM)
         value = lejepa(z)
         optimizer.zero_grad()
@@ -65,3 +68,8 @@ def test_embed_all() -> None:
     assert embeddings.shape == (N_CONFIGS, DIM)
     assert np.array_equal(embeddings, embed_all(model))
     assert len(np.unique(embeddings.round(6), axis=0)) == N_CONFIGS
+
+
+def test_dim_ends_a_block_of_eigenvalues() -> None:
+    # inside a block of equal eigenvalues, two trainings need not agree up to a rotation
+    _ = neighbours.spectral(neighbours.kernel(np.arange(N_CONFIGS)), DIM)

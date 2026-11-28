@@ -5,11 +5,21 @@ description = "Text-to-image generation without annotated pairs (ECE MSc2 AI, Ge
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "fastapi>=0.162.2",
     "numpy>=2.4.6",
+    "pillow>=13.0.0",
+    "scipy>=1.17.1",
+    "streamlit>=1.67.0",
+    "torch>=2.15.0",
+    "uvicorn>=0.54.0",
 ]
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.8"]
+dev = [
+    "httpx>=0.28.1",
+    "pytest>=8",
+    "ruff>=0.8",
+]
 
 [tool.uv]
 package = false

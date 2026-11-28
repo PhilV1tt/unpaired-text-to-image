@@ -1,14 +1,16 @@
-"""Text JEPA: a small transformer trained with LeJEPA on pairs of wordings of one configuration.
+"""Text JEPA: a small transformer trained with LeJEPA on pairs of wordings of two neighbours.
 
-The two views of a pair are two paraphrases of the same configuration (paraphrases.py), the
-good views of Balestriero & LeCun, arXiv:2610.39302. Loss and optimizer follow its public
-recipe, github.com/galilai-group/prh-proof (MIT): LeJEPA._compute_loss and EppsPulley in
-stable_pretraining/methods/lejepa.py at revision ab836bf, and the optim block of train.py.
-Train: uv run python text_jepa.py [--steps 5000] [--seed 0]
+The two views of a pair are a paraphrase of a configuration and a paraphrase of one of its
+neighbours (paraphrases.py, neighbours.py), the good views of Balestriero & LeCun,
+arXiv:2610.39302, with the same pairs of configurations as the image JEPA. Loss and optimizer
+follow its public recipe, github.com/galilai-group/prh-proof (MIT): LeJEPA._compute_loss and
+EppsPulley in stable_pretraining/methods/lejepa.py at revision ab836bf, and the optim block
+of train.py.
+Train: uv run python text_jepa.py [--steps 5000] [--seed 0] [--out checkpoints/text_jepa.pt]
 """
 
 import argparse
-import os
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -17,6 +19,7 @@ from torch.optim.lr_scheduler import CosineAnnealingLR, LinearLR, SequentialLR
 
 import configurations
 import dataset
+import neighbours
 import paraphrases
 
 N_CONFIGS = configurations.N_CONFIGS
@@ -91,6 +94,7 @@ if __name__ == "__main__":
     parser.add_argument("--batch-size", type=int, default=BATCH_SIZE)
     parser.add_argument("--learning-rate", type=float, default=LEARNING_RATE)
     parser.add_argument("--seed", type=int, default=SEED)
+    parser.add_argument("--out", default="checkpoints/text_jepa.pt")
     args = parser.parse_args()
 
     print(f"seed {args.seed}, held-out seed {dataset.HELD_OUT_SEED}")
@@ -100,6 +104,7 @@ if __name__ == "__main__":
 
     test_pool = dataset.held_out(dataset.HELD_OUT_SEED, dataset.N_HELD_OUT)
     train_pool = np.setdiff1d(np.arange(N_CONFIGS), test_pool)
+    K = neighbours.kernel(train_pool)  # (len(train_pool), len(train_pool))
 
     model = Encoder().to(device)
     optimizer = torch.optim.AdamW(
@@ -115,8 +120,10 @@ if __name__ == "__main__":
         [warmup],
     )
     for step in range(args.steps):
-        configs = [configurations.decode(i) for i in rng.choice(train_pool, args.batch_size)]
-        captions = [paraphrases.paraphrase(c, rng) for _ in range(2) for c in configs]
+        chosen = rng.integers(len(train_pool), size=args.batch_size)
+        moved = neighbours.draw(K, chosen, rng)  # view 2 shows a neighbour of view 1
+        configs = train_pool[np.concatenate([chosen, moved])]  # (2B,)
+        captions = [paraphrases.paraphrase(configurations.decode(i), rng) for i in configs]
         tokens = torch.as_tensor(paraphrases.tokenize(captions))  # (2B, T), view 1 then view 2
         z = model(tokens.to(device)).view(2, args.batch_size, DIM)  # (V, B, DIM)
         value = lejepa(z)
@@ -128,5 +135,5 @@ if __name__ == "__main__":
         if step % 100 == 0:
             print(f"step {step}: loss {value.item():.4f}")
 
-    os.makedirs("checkpoints", exist_ok=True)
-    torch.save(model.state_dict(), "checkpoints/text_jepa.pt")
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+    torch.save(model.state_dict(), args.out)

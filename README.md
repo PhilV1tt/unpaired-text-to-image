@@ -25,8 +25,10 @@ Un fichier par brique de l'architecture, à la racine :
 | `geometry.py` | embedding one-hot théorique et matrice de distances |
 | `dataset.py` | chargement de MPI3D-real, vues, configurations retirées pour le test |
 | `paraphrases.py` | grammaire de paraphrases des fiches, vocabulaire |
+| `neighbours.py` | voisinage entre configurations : graphe par facteur, noyau des paires positives, embedding spectral théorique |
 | `text_jepa.py`, `image_jepa.py` | les deux encodeurs JEPA |
 | `alignment.py` | alignement sans paires avec ancres, audit des symétries |
+| `control.py` | contrôle avant la diffusion : deux seeds du JEPA texte donnent le même embedding |
 | `diffusion.py` | DDPM conditionné, guidance sans classifieur |
 | `classifier.py` | classifieur d'attributs (contrôle auto, baseline E1) |
 | `storage.py`, `api.py`, `app.py` | stockage, API FastAPI, interface Streamlit |
@@ -38,6 +40,14 @@ uv run python text_jepa.py
 uv run python image_jepa.py
 uv run python diffusion.py
 uv run python classifier.py
+```
+
+Contrôle des deux seeds du JEPA texte, avant la diffusion :
+
+```
+uv run python text_jepa.py --seed 0 --out checkpoints/text_jepa_0.pt
+uv run python text_jepa.py --seed 1 --out checkpoints/text_jepa_1.pt
+uv run python control.py checkpoints/text_jepa_0.pt checkpoints/text_jepa_1.pt
 ```
 
 Interface : `uv run uvicorn api:app --port 8000` puis `uv run streamlit run app.py`.

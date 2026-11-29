@@ -10,6 +10,8 @@ Nothing in this folder is committed except this file. The dataset lives on the S
   the license and the download link below).
 - License: Creative Commons Attribution 4.0 International (CC BY 4.0). Cite the paper.
 - Size: 12,740,198,762 bytes (12.7 GB), from the `Content-Length` of the link on 2026-11-28.
+- SHA-256 of the downloaded file, computed on 2026-11-28:
+  `e7d8f6082db96468f2984ff2e56d7429b6cee03ad63ffc89a01ad0063b16ee74`.
 - Content: one key `images`, uint8 `(1036800, 64, 64, 3)`, stored uncompressed, so
   `dataset.load` memory-maps it. Row order is
   `reshape([6, 6, 2, 3, 3, 40, 40, 64, 64, 3])`: object color, object shape, object size,

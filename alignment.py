@@ -63,15 +63,16 @@ def whiten(embeddings: np.ndarray) -> np.ndarray:
 
 
 def base_anchors(m: int, rng: np.random.Generator) -> np.ndarray:
-    """m configuration indices; the first ones have pairwise distinct values on every factor."""
-    values = [rng.permutation(n) for n in SHAPE]
-    # a factor with fewer values than anchors cycles through all of them
-    base = [configurations.encode(tuple(v[i % len(v)] for v in values)) for i in range(min(m, 6))]
-    if m <= len(base):
-        return np.array(base)
-    # past the base, more anchors only add pairs to fit the rotation: any other configuration
-    others = rng.permutation(np.setdiff1d(np.arange(N_CONFIGS), base))[: m - len(base)]
-    return np.concatenate([base, others])
+    """m configuration indices, in groups of 6 that show every value of every factor."""
+    anchors = []
+    while len(anchors) < m:
+        values = [rng.permutation(n) for n in SHAPE]
+        for i in range(max(SHAPE)):
+            # a factor with fewer than 6 values cycles through all of them
+            config = configurations.encode(tuple(int(v[i % len(v)]) for v in values))
+            if config not in anchors:
+                anchors.append(config)
+    return np.array(anchors[:m])
 
 
 def audit(embeddings: np.ndarray) -> dict[str, list[tuple[int, int]]]:

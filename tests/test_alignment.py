@@ -24,7 +24,10 @@ def test_base_anchors() -> None:
     configs = [decode(i) for i in base_anchors(5, np.random.default_rng(SEED))]
     for values, n in zip(zip(*configs, strict=True), SHAPE, strict=True):
         assert len(set(values)) == min(5, n)  # all distinct, or every value of a small factor
-    assert len(set(base_anchors(32, np.random.default_rng(SEED)))) == 32
+    configs = [decode(i) for i in base_anchors(18, np.random.default_rng(SEED))]
+    assert len(set(configs)) == 18
+    for values, n in zip(zip(*configs[6:12], strict=True), SHAPE, strict=True):
+        assert len(set(values)) == n  # the second group of 6 is a base too
 
 
 def test_whiten() -> None:

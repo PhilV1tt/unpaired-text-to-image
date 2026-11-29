@@ -87,6 +87,7 @@ if __name__ == "__main__":
     parser.add_argument("--batch-size", type=int, default=BATCH_SIZE)
     parser.add_argument("--learning-rate", type=float, default=LEARNING_RATE)
     parser.add_argument("--seed", type=int, default=SEED)
+    parser.add_argument("--out", default="checkpoints/classifier.pt")
     args = parser.parse_args()
 
     print(f"seed {args.seed}, held-out seed {dataset.HELD_OUT_SEED}")
@@ -121,5 +122,5 @@ if __name__ == "__main__":
     held_out_accuracy = accuracy(model, x.to(device), y.to(device))
     for name, a in zip(configurations.FACTORS, held_out_accuracy.tolist(), strict=True):
         print(f"held-out accuracy {name}: {a:.3f}")
-    os.makedirs("checkpoints", exist_ok=True)
-    torch.save(model.state_dict(), "checkpoints/classifier.pt")
+    os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
+    torch.save(model.state_dict(), args.out)

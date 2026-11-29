@@ -7,6 +7,10 @@ Projet Gen AI
 - Note de cadrage : [docs/02_cadrage_metier_roi_architecture.pdf](docs/02_cadrage_metier_roi_architecture.pdf) (source LaTeX : `docs/02_cadrage_metier_roi_architecture.tex`)
 - Hypothèses financières : [docs/02_hypotheses_roi.csv](docs/02_hypotheses_roi.csv) et seuils de rentabilité : [docs/02_seuils_roi.csv](docs/02_seuils_roi.csv), produits par `docs/roi.py` (`cd docs && uv run roi.py`)
 
+## Résultats
+
+- Démarche expérimentale, ce qui a marché et ce qui a échoué : [docs/03_demarche_experimentale.md](docs/03_demarche_experimentale.md)
+
 ## Environnement
 
 ```
@@ -28,8 +32,10 @@ Un fichier par brique de l'architecture, à la racine :
 | `neighbours.py` | voisinage entre configurations : graphe par facteur, noyau des paires positives, embedding spectral théorique |
 | `text_jepa.py`, `image_jepa.py` | les deux encodeurs JEPA |
 | `alignment.py` | alignement sans paires avec ancres, audit des symétries |
+| `mapping.py` | carte de l'espace texte vers l'espace image, ajustée sur les paires trouvées |
 | `control.py` | contrôle avant la diffusion : deux seeds du JEPA texte donnent le même embedding |
 | `diffusion.py` | DDPM conditionné, guidance sans classifieur |
+| `generate.py` | génération de bout en bout des fiches de test, contrôle par le classifieur |
 | `classifier.py` | classifieur d'attributs (contrôle auto, baseline E1) |
 | `storage.py`, `api.py`, `app.py` | stockage, API FastAPI, interface Streamlit |
 
@@ -48,6 +54,18 @@ Contrôle des deux seeds du JEPA texte, avant la diffusion :
 uv run python text_jepa.py --seed 0 --out checkpoints/text_jepa_0.pt
 uv run python text_jepa.py --seed 1 --out checkpoints/text_jepa_1.pt
 uv run python control.py checkpoints/text_jepa_0.pt checkpoints/text_jepa_1.pt
+```
+
+Génération des fiches de test, une fois les quatre modèles entraînés :
+
+```
+uv run python generate.py --text checkpoints/text_jepa_1.pt --out checkpoints/generated.npz
+```
+
+Classifieur avec les images générées (E2) :
+
+```
+uv run python classifier.py --generated checkpoints/generated.npz --out checkpoints/classifier_e2.pt
 ```
 
 Interface : `uv run uvicorn api:app --port 8000` puis `uv run streamlit run app.py`.

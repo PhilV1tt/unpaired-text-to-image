@@ -30,7 +30,7 @@ app = FastAPI()
 
 
 class Alignment(BaseModel):
-    anchors: int = Field(5, ge=1, le=64)  # images Léa labels by hand
+    anchors: int = Field(18, ge=1, le=64)  # images Léa labels by hand, three bases
     seed: int = 0
 
 

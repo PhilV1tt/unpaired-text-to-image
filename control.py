@@ -24,7 +24,9 @@ import text_jepa
 N_CONFIGS = configurations.N_CONFIGS
 DIM = text_jepa.DIM
 
-ANCHORS = 5  # base size of the symmetry group of the catalogue
+# 5 is the base size of the symmetry group, enough on the exact embedding only; on learned
+# embeddings 6 anchors match 4 to 64 % of the configurations, 18 (three bases) 67 to 96 %
+ANCHORS = 18
 SEED = 0
 
 

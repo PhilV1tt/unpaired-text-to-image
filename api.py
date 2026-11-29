@@ -70,13 +70,14 @@ def load(name: str, cls: str) -> torch.nn.Module:
 
 @app.post("/align")
 def align(body: Alignment) -> dict:
-    """Match the image and text spaces, save the rotation that /generate uses."""
+    """Match the image and text spaces, save the map that /generate uses."""
     text_model = load("text_jepa", "Encoder")
     image_model = load("image_jepa", "Encoder")
     need(DATA)
     import alignment
     import dataset
     import image_jepa
+    import mapping
     import text_jepa
 
     rng = np.random.default_rng(body.seed)
@@ -86,7 +87,8 @@ def align(body: Alignment) -> dict:
     pairs = np.stack([anchors, anchors], axis=1)  # (m, 2), image index and text index
     # image i <-> text perm[i]; whitened because match assumes a pure rotation
     perm = alignment.match(alignment.whiten(image), alignment.whiten(text), pairs, rng)
-    np.save(CHECKPOINTS / "alignment.npy", alignment.procrustes(text[perm], image))
+    to_image = mapping.fit(text[perm], image, body.seed)  # on the found pairs
+    torch.save(to_image.state_dict(), CHECKPOINTS / "mapping.pt")
     accuracy = float(np.mean(perm == np.arange(configurations.N_CONFIGS)))
     return {"anchors": [int(a) for a in anchors], "accuracy": accuracy}
 
@@ -110,19 +112,23 @@ def generate(sheet: Sheet) -> dict[str, list[int]]:
     text_model = load("text_jepa", "Encoder")
     unet = load("diffusion", "UNet")
     judge = load("classifier", "Classifier")
-    rotation = np.load(need(CHECKPOINTS / "alignment.npy"))  # written by /align
+    need(CHECKPOINTS / "mapping.pt")  # written by /align
     import classifier
     import dataset
     import diffusion
+    import mapping
     import text_jepa
 
-    embedding = text_jepa.embed_all(text_model)[index] @ rotation  # (DIM,), image space
-    condition = torch.tensor(embedding, dtype=torch.float32, device=DEVICE).repeat(sheet.n, 1)
+    to_image = mapping.Map(text_jepa.DIM)
+    to_image.load_state_dict(torch.load(CHECKPOINTS / "mapping.pt", map_location="cpu"))
+    embedding = torch.tensor(text_jepa.embed_all(text_model)[index], dtype=torch.float32)
+    with torch.no_grad():
+        condition = to_image(embedding[None]).to(DEVICE).repeat(sheet.n, 1)  # (n, DIM)
     images = diffusion.sample(unet, condition, GUIDANCE)  # (n, 3, 64, 64) in [-1, 1]
     checked = classifier.check(judge, images, torch.tensor(sheet.config, device=DEVICE))  # (n,)
     versions = {
         file: hashlib.sha256((CHECKPOINTS / file).read_bytes()).hexdigest()[:12]
-        for file in ("text_jepa.pt", "alignment.npy", "diffusion.pt", "classifier.pt")
+        for file in ("text_jepa.pt", "mapping.pt", "diffusion.pt", "classifier.pt")
     }
     ids = []
     for pixels, ok in zip(dataset.denormalize(images.cpu().numpy()), checked, strict=True):

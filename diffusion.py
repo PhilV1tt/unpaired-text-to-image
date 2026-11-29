@@ -1,12 +1,13 @@
 """Conditional diffusion model: DDPM with classifier-free guidance, for 64x64 images.
 
 The condition is a vector (B, DIM): the embedding of the image by the frozen image JEPA
-during training, a text embedding rotated into the image space at generation.
+during training, a text embedding mapped into the image space at generation.
 Sources: Ho, Jain & Abbeel 2020 (arXiv:2006.11239), Ho & Salimans 2022 (arXiv:2207.12598).
 Train: uv run python diffusion.py [--data mpi3d_real.npz] [--steps 100000] [--channels 32]
 """
 
 import argparse
+import copy
 import os
 
 import numpy as np
@@ -25,6 +26,7 @@ STEPS = 100_000  # hypothesis, not tuned
 BATCH_SIZE = 128  # DDPM appendix B
 LEARNING_RATE = 2e-4  # DDPM appendix B
 SEED = 0
+EMA = 0.9999  # decay of the averaged weights that are saved and sampled (DDPM appendix B)
 DROP = 0.1  # probability of training without the condition (Ho & Salimans, section 4.2)
 CHANNELS = 32
 
@@ -158,6 +160,7 @@ if __name__ == "__main__":
     encoder.eval()
 
     model = UNet(args.channels).to(device)
+    average = copy.deepcopy(model)  # exponential moving average of the weights
     optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
     os.makedirs("checkpoints", exist_ok=True)
     for step in range(args.steps):
@@ -172,7 +175,10 @@ if __name__ == "__main__":
         optimizer.zero_grad()
         value.backward()
         optimizer.step()
+        with torch.no_grad():
+            for a, w in zip(average.parameters(), model.parameters(), strict=True):
+                a.lerp_(w, 1 - EMA)
         if step % 100 == 0:
-            print(f"step {step}: loss {value.item():.4f}")
+            print(f"step {step}: loss {value.item():.4f}", flush=True)
         if step % 1000 == 0 or step == args.steps - 1:
-            torch.save(model.state_dict(), args.out)
+            torch.save(average.state_dict(), args.out)

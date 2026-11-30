@@ -27,6 +27,7 @@ wandb/
 # latex build files
 *.aux
 *.log
+!docs/data/*.log
 *.out
 *.toc
 *.fls

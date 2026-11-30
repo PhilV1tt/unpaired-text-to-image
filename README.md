@@ -25,13 +25,14 @@ Mesures sur les 65 configurations de test, jamais vues à l'entraînement. Le d�
 
 | Mesure | Valeur |
 |---|---|
-| Configurations d'entraînement correctement appariées, 18 ancres, 10 tirages | 94 à 96 % (encodeur texte de graine 1), 67 à 93 % (graine 0) |
+| Configurations non ancrées correctement appariées, 18 ancres, moyenne ± écart-type sur 20 tirages | 95,9 ± 0,6 % (encodeur texte de graine 1), 86,9 ± 5,4 % (graine 0) |
+| Idem sans ancre | 0,1 % |
 | Images générées dont les cinq attributs sont ceux de la description, U-Net 32 canaux, 4160 images | 76,3 % |
 | Idem, U-Net 64 canaux, 260 images | 87,3 % |
 | Idem, U-Net 32 canaux conditionné par le vrai embedding image (borne du modèle), 260 images | 79,6 % |
 | Temps pour 16 images, U-Net 32 canaux, un GPU GB10 | 9,4 à 9,6 s |
 
-Trois hypothèses de la note de cadrage ne sont pas tenues. Cinq ancres ne suffisent pas sur des encodeurs appris. Ajouter les images générées à l'entraînement du classifieur ne change pas son exactitude au-delà de l'écart entre deux graines (H1). Générer 16 images prend plus de 3 s (H2).
+Trois hypothèses de la note de cadrage ne sont pas tenues. Cinq ancres ne suffisent pas sur des encodeurs appris, et des ancres tirées au hasard font aussi bien que des ancres choisies comme base du groupe de symétrie. Ajouter les images générées à l'entraînement du classifieur ne change pas son exactitude au-delà de l'écart entre deux graines (H1). Générer 16 images prend plus de 3 s (H2).
 
 ![Photos réelles (colonne de gauche) et images générées pour douze configurations de test](docs/03_images_generees.png)
 
@@ -53,6 +54,7 @@ Un fichier par étape, à la racine.
 | `diffusion.py` | DDPM conditionné |
 | `classifier.py` | classifieur d'attributs |
 | `generate.py` | chaîne complète sur les configurations de test, avec mesure par le classifieur |
+| `anchors.py` | score d'appariement selon le nombre et le choix des ancres |
 | `storage.py`, `api.py`, `app.py` | stockage SQLite, API FastAPI, interface Streamlit |
 
 ## Reproduire
@@ -91,11 +93,19 @@ uv run python generate.py --text checkpoints/text_jepa_1.pt --n 64 --out checkpo
 uv run python generate.py --text checkpoints/text_jepa_1.pt --n 4 --channels 64 --diffusion checkpoints/diffusion_64.pt
 ```
 
+Score d'appariement selon le nombre d'ancres (20 tirages par condition) :
+
+```
+uv run python anchors.py --text checkpoints/text_jepa_1.pt
+```
+
 Classifieur avec les images générées (H1) :
 
 ```
 uv run python classifier.py --steps 50000 --generated checkpoints/generated.npz --out checkpoints/classifier_e2.pt
 ```
+
+Figures du document de résultats, à partir des fichiers de `docs/data` : `cd docs && uv run figures.py`.
 
 Interface : `uv run uvicorn api:app --port 8000` puis `uv run streamlit run app.py`.
 

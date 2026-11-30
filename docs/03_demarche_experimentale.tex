@@ -49,7 +49,7 @@ Deux obstacles sont connus. D'une part, si les deux vues d'une paire positive mo
 Nous testons cette chaîne de bout en bout sur un monde petit et entièrement connu, MPI3D-real~\cite{mpi3d}, où chaque quantité théorique (noyau, spectre, groupe de symétrie) se calcule exactement et où la correspondance vraie est disponible pour l'évaluation. Avant les expériences, nous avions fixé trois hypothèses.
 
 \begin{hypothese}[ancres]\label{hyp:anchors}
-Un ensemble d'ancres formant une base du groupe de symétrie du catalogue, de taille 5 pour MPI3D-real, suffit à apparier toutes les configurations. Elle est réfutée si des encodeurs appris demandent nettement plus d'ancres.
+Un ensemble d'ancres formant une base du groupe de symétrie du catalogue, de taille 5 pour MPI3D-real, suffit à apparier toutes les configurations. Elle est réfutée si des encodeurs appris demandent nettement plus d'ancres, ou si des ancres quelconques font aussi bien qu'une base.
 \end{hypothese}
 \begin{hypothese}[valeur, H1 de la note de cadrage]\label{hyp:h1}
 Sur des combinaisons d'attributs jamais vues, un classifieur d'attributs entraîné sur les photos réelles et les images générées dépasse d'au moins 10 points d'exactitude le même classifieur entraîné sur les photos réelles seules.

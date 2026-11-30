@@ -174,7 +174,7 @@ La mesure utilise un classifieur d'attributs $\kappa$ à cinq têtes, entraîné
 
 \paragraph{Appariement.} Le score est la part des configurations \emph{non ancrées} dont l'image reçoit le bon texte. Pour chaque condition (nombre d'ancres, mode de tirage, graine de l'encodeur texte), nous rapportons la moyenne et l'écart-type empirique sur 20 tirages indépendants de $\Pi^\star$ et des ancres (\texttt{anchors.py}).
 
-\paragraph{Génération.} Pour chaque configuration de $\mathcal Z_{\mathrm{test}}$, $N$ images sont générées ($N=4$ ou 64). Les intervalles de confiance à 95\,\% sont des intervalles de Wilson sur le nombre d'images ; ils supposent les images indépendantes, ce qui est optimiste puisque les images d'une même configuration partagent leur condition. Une seule exécution de la chaîne (graine 0, appariement à 95,5\,\%) est rapportée par ligne.
+\paragraph{Génération.} Pour chaque configuration de $\mathcal Z_{\mathrm{test}}$, $N$ images sont générées ($N=4$ ou 64). Les intervalles de confiance à 95\,\% sont des intervalles de Wilson sur le nombre d'images ; ils supposent les images indépendantes, ce qui est optimiste puisque les images d'une même configuration partagent leur condition. Une seule exécution de la chaîne (graine 0, appariement à 95,5\,\%) est rapportée par ligne. Ces exécutions précèdent la correction du tirage des ancres en bases : leurs 18 ancres formaient une base du groupe de symétrie mais ne couvraient que trois des six couleurs d'objet.
 
 \paragraph{Ce qui n'est pas reproductible depuis le dépôt.} Les essais de la section~\ref{sec:neg} et le tableau~\ref{tab:starts} ont été mesurés avec des scripts non conservés ; leurs chiffres sont donnés à titre indicatif, sans écart-type.
 

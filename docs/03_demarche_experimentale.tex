@@ -37,7 +37,7 @@
 \maketitle
 
 \begin{abstract}
-\noindent Nous étudions la génération d'images conditionnée par du texte lorsque la correspondance entre images et textes est inconnue, à l'exception de $m$ images étiquetées à la main, les ancres. Deux encodeurs JEPA sont entraînés séparément, l'un sur les photos de MPI3D-real, l'autre sur des descriptions de ses 648 configurations, avec la même loi de paires positives. La correspondance entre les 583 configurations d'entraînement est estimée par affectation quadratique des matrices de Gram des deux espaces, puis une carte non linéaire est ajustée sur les paires estimées et un modèle de diffusion conditionné par l'embedding image génère la photo d'une description. Avec $m=18$ ancres (3\,\% des configurations), l'appariement est exact pour $95{,}9\pm0{,}6$\,\% ou $86{,}9\pm5{,}4$\,\% des configurations non ancrées selon la graine de l'encodeur texte (moyenne et écart-type sur 20 tirages). Sur 65 configurations exclues de tous les entraînements, 87,3\,\% des images générées (IC à 95\,\% : 82,7 à 90,8) portent les cinq attributs demandés d'après un classifieur indépendant. Trois hypothèses formulées avant les expériences sont réfutées : un nombre d'ancres égal à la taille de base du groupe de symétrie ne suffit pas, les deux espaces ne sont pas reliés par une isométrie, et les images générées n'améliorent pas un classifieur d'attributs qui généralise déjà. Le code, les graines et les commandes sont publics.
+\noindent Nous étudions la génération d'images conditionnée par du texte lorsque la correspondance entre images et textes est inconnue, à l'exception de $m$ images étiquetées à la main, les ancres. Deux encodeurs JEPA sont entraînés séparément, l'un sur les photos de MPI3D-real, l'autre sur des descriptions de ses 648 configurations, avec la même loi de paires positives. La correspondance entre les 583 configurations d'entraînement est estimée par affectation quadratique des matrices de Gram des deux espaces, puis une carte non linéaire est ajustée sur les paires estimées et un modèle de diffusion conditionné par l'embedding image génère la photo d'une description. Avec $m=18$ ancres (3\,\% des configurations), l'appariement est exact pour $95{,}9\pm0{,}5$\,\% ou $88{,}8\pm3{,}0$\,\% des configurations non ancrées selon la graine de l'encodeur texte (moyenne et écart-type sur 20 tirages). Sur 65 configurations exclues de tous les entraînements, 87,3\,\% des images générées (IC à 95\,\% : 82,7 à 90,8) portent les cinq attributs demandés d'après un classifieur indépendant. Trois hypothèses formulées avant les expériences sont réfutées : un nombre d'ancres égal à la taille de base du groupe de symétrie ne suffit pas, les deux espaces ne sont pas reliés par une isométrie, et les images générées n'améliorent pas un classifieur d'attributs qui généralise déjà. Le code, les graines et les commandes sont publics.
 \end{abstract}
 
 \section{Introduction}
@@ -186,7 +186,7 @@ Avec $K=I$ (deux paraphrases d'une même configuration, deux positions du bras),
 
 \subsection{Nombre et choix des ancres}
 
-Le tableau~\ref{tab:anchors} et la figure~\ref{fig:anchors} donnent le score d'appariement image-texte. Sans ancre, le score est nul (0,001) : le critère~\eqref{eq:qap} seul ne lève pas les symétries, conformément à~\cite{symmetry}. Le score croît avec $m$ puis sature dès $m=12$ : à 0,96 pour la graine texte 1, autour de 0,87 à 0,90 pour la graine 0. À $m=6$ la dispersion entre tirages est très grande (écart-type de 0,24 à 0,31).
+Le tableau~\ref{tab:anchors} et la figure~\ref{fig:anchors} donnent le score d'appariement image-texte. Sans ancre, le score est nul (0,001) : le critère~\eqref{eq:qap} seul ne lève pas les symétries, conformément à~\cite{symmetry}. Le score croît avec $m$ puis sature : à 0,96 dès $m=12$ pour la graine texte 1, entre 0,87 et 0,91 à partir de $m=18$ pour la graine 0. À $m=6$ la dispersion entre tirages est très grande (écart-type de 0,22 à 0,34).
 
 \begin{table}[h]
 \centering
@@ -198,12 +198,12 @@ Le tableau~\ref{tab:anchors} et la figure~\ref{fig:anchors} donnent le score d'a
 \cmidrule(lr){2-3}\cmidrule(l){4-5}
 $m$ & en bases & au hasard & en bases & au hasard \\
 \midrule
-0 & 0,001 $\pm$ 0,002 & 0,002 $\pm$ 0,002 & 0,001 $\pm$ 0,002 & 0,002 $\pm$ 0,001 \\
-6 & 0,541 $\pm$ 0,259 & 0,366 $\pm$ 0,307 & 0,693 $\pm$ 0,236 & 0,600 $\pm$ 0,300 \\
-12 & 0,847 $\pm$ 0,056 & 0,814 $\pm$ 0,100 & 0,958 $\pm$ 0,006 & 0,955 $\pm$ 0,022 \\
-18 & 0,869 $\pm$ 0,054 & 0,874 $\pm$ 0,052 & 0,959 $\pm$ 0,006 & 0,956 $\pm$ 0,021 \\
-24 & 0,897 $\pm$ 0,039 & 0,888 $\pm$ 0,036 & 0,961 $\pm$ 0,007 & 0,960 $\pm$ 0,007 \\
-36 & 0,887 $\pm$ 0,048 & 0,896 $\pm$ 0,023 & 0,961 $\pm$ 0,007 & 0,962 $\pm$ 0,008 \\
+0 & 0,001 $\pm$ 0,002 & 0,002 $\pm$ 0,002 & 0,001 $\pm$ 0,002 & 0,001 $\pm$ 0,002 \\
+6 & 0,332 $\pm$ 0,264 & 0,514 $\pm$ 0,217 & 0,525 $\pm$ 0,344 & 0,567 $\pm$ 0,318 \\
+12 & 0,854 $\pm$ 0,076 & 0,793 $\pm$ 0,106 & 0,950 $\pm$ 0,039 & 0,958 $\pm$ 0,005 \\
+18 & 0,888 $\pm$ 0,030 & 0,874 $\pm$ 0,052 & 0,959 $\pm$ 0,005 & 0,956 $\pm$ 0,021 \\
+24 & 0,895 $\pm$ 0,031 & 0,888 $\pm$ 0,036 & 0,961 $\pm$ 0,007 & 0,960 $\pm$ 0,007 \\
+36 & 0,911 $\pm$ 0,018 & 0,896 $\pm$ 0,023 & 0,961 $\pm$ 0,006 & 0,962 $\pm$ 0,008 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -215,7 +215,7 @@ $m$ & en bases & au hasard & en bases & au hasard \\
 \label{fig:anchors}
 \end{figure}
 
-\paragraph{Le choix des ancres compte peu.} Des ancres tirées en bases ne font pas significativement mieux que des ancres tirées au hasard : à $m=6$, test de Welch $p=0{,}06$ (graine 0) et $p=0{,}28$ (graine 1) ; à $m=18$, $p=0{,}77$ et $p=0{,}55$. Le seul effet visible des bases est une dispersion plus faible à $m=12$ et $m=18$ pour la graine 1 (écart-type de 0,006 contre 0,02). C'est le nombre d'ancres, et non leur structure, qui détermine le succès.
+\paragraph{Le choix des ancres compte peu.} Des ancres tirées en bases ne font pas systématiquement mieux que des ancres tirées au hasard (tests de Welch, sans correction pour comparaisons multiples). Pour la graine 1, aucune différence ($p$ de 0,37 à 0,69 pour $m=6$, 12, 18). Pour la graine 0, les bases font moins bien à $m=6$ (0,33 contre 0,51, $p=0{,}02$), mieux à $m=12$ (0,85 contre 0,79, $p=0{,}04$), et pareil à $m=18$ ($p=0{,}31$). Deux écarts de sens opposés sur six comparaisons ne constituent pas un effet. C'est le nombre d'ancres, et non leur structure, qui détermine le succès. Une explication simple : 12 configurations tirées au hasard forment déjà une base dans la grande majorité des tirages.
 
 \paragraph{Le plafond.} La saturation sous 1 n'est pas due au solveur : initialisé en $\Pi^\star$, il rend aussi 96\,\% (voir ci-dessous). Le maximiseur du critère diffère donc lui-même de $\Pi^\star$ sur environ 4\,\% des configurations : c'est une limite des représentations, pas de la recherche.
 
@@ -319,7 +319,7 @@ Réelles et générées (25\,\% du lot), graine 0 & 0,998 & 0,959 & 1,000 & 1,00
 
 \section{Conclusion}
 
-Sur MPI3D-real, deux JEPA entraînés séparément avec la même loi de paires positives partagent assez de structure de voisinage pour que 18 images étiquetées suffisent à retrouver la correspondance de 87 à 96\,\% des 583 configurations selon la graine, puis à générer des configurations jamais vues avec une exactitude conjointe de 87\,\%. La théorie des symétries donne une borne inférieure sur le nombre d'ancres, non le nombre nécessaire en pratique, qui est fixé par les maxima locaux du solveur. La relation entre les deux espaces n'est pas une rotation, ce qui impose une carte non linéaire. La qualité restante se joue dans le modèle de diffusion.
+Sur MPI3D-real, deux JEPA entraînés séparément avec la même loi de paires positives partagent assez de structure de voisinage pour que 18 images étiquetées suffisent à retrouver la correspondance de 89 à 96\,\% des 583 configurations selon la graine, puis à générer des configurations jamais vues avec une exactitude conjointe de 87\,\%. La théorie des symétries donne une borne inférieure sur le nombre d'ancres, non le nombre nécessaire en pratique, qui est fixé par les maxima locaux du solveur. La relation entre les deux espaces n'est pas une rotation, ce qui impose une carte non linéaire. La qualité restante se joue dans le modèle de diffusion.
 
 \appendix
 \section{Hyperparamètres}

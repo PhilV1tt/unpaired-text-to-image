@@ -1,13 +1,13 @@
 seed 0, held-out seed 0, 20 draws
 base anchors, 0: mean 0.001, std 0.002, min 0.000, max 0.005
-base anchors, 6: mean 0.693, std 0.236, min 0.166, max 0.967
-base anchors, 12: mean 0.958, std 0.006, min 0.954, max 0.970
-base anchors, 18: mean 0.959, std 0.006, min 0.954, max 0.973
-base anchors, 24: mean 0.961, std 0.007, min 0.950, max 0.973
-base anchors, 36: mean 0.961, std 0.007, min 0.949, max 0.973
-random anchors, 0: mean 0.002, std 0.001, min 0.000, max 0.003
-random anchors, 6: mean 0.600, std 0.300, min 0.050, max 0.967
-random anchors, 12: mean 0.955, std 0.022, min 0.865, max 0.967
+base anchors, 6: mean 0.525, std 0.344, min 0.035, max 0.955
+base anchors, 12: mean 0.950, std 0.039, min 0.788, max 0.970
+base anchors, 18: mean 0.959, std 0.005, min 0.954, max 0.966
+base anchors, 24: mean 0.961, std 0.007, min 0.953, max 0.970
+base anchors, 36: mean 0.961, std 0.006, min 0.952, max 0.973
+random anchors, 0: mean 0.001, std 0.002, min 0.000, max 0.005
+random anchors, 6: mean 0.567, std 0.318, min 0.068, max 0.969
+random anchors, 12: mean 0.958, std 0.005, min 0.954, max 0.970
 random anchors, 18: mean 0.956, std 0.021, min 0.871, max 0.970
 random anchors, 24: mean 0.960, std 0.007, min 0.953, max 0.973
 random anchors, 36: mean 0.962, std 0.008, min 0.949, max 0.978

@@ -69,8 +69,13 @@ if __name__ == "__main__":
     # cluster is which sheet, so the image rows are shuffled before the matching
     truth = rng.permutation(len(train_pool))  # image row i <-> text row truth[i]
     shuffled = image[train_pool][truth]
-    drawn = alignment.base_anchors(2 * args.anchors, rng)
-    labelled = np.flatnonzero(np.isin(train_pool, drawn))[: args.anchors]  # text rows
+    row = {int(c): i for i, c in enumerate(train_pool)}  # configuration -> row
+    labelled = []  # text rows
+    while len(labelled) < args.anchors:
+        group = [int(c) for c in alignment.base_anchors(6, rng)]
+        if all(c in row for c in group):  # a whole group in the training pool
+            labelled += [row[c] for c in group if row[c] not in labelled]
+    labelled = np.array(labelled[: args.anchors], dtype=int)
     anchors = np.stack([np.argsort(truth)[labelled], labelled], axis=1)  # (m, 2) image, text
     perm = alignment.match(
         alignment.whiten(shuffled), alignment.whiten(text[train_pool]), anchors, rng

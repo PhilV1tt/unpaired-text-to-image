@@ -25,7 +25,7 @@ N_CONFIGS = configurations.N_CONFIGS
 DIM = text_jepa.DIM
 
 # 5 is the base size of the symmetry group, enough on the exact embedding only; on learned
-# embeddings anchors.py measures 54 to 69 % of the configurations matched with 6 anchors and
+# embeddings anchors.py measures 33 to 57 % of the configurations matched with 6 anchors and
 # 87 to 96 % with 18, with no gain beyond
 ANCHORS = 18
 SEED = 0

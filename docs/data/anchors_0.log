@@ -1,13 +1,13 @@
 seed 0, held-out seed 0, 20 draws
 base anchors, 0: mean 0.001, std 0.002, min 0.000, max 0.005
-base anchors, 6: mean 0.541, std 0.259, min 0.052, max 0.894
-base anchors, 12: mean 0.847, std 0.056, min 0.734, max 0.923
-base anchors, 18: mean 0.869, std 0.054, min 0.720, max 0.924
-base anchors, 24: mean 0.897, std 0.039, min 0.814, max 0.932
-base anchors, 36: mean 0.887, std 0.048, min 0.817, max 0.940
+base anchors, 6: mean 0.332, std 0.264, min 0.012, max 0.733
+base anchors, 12: mean 0.854, std 0.076, min 0.609, max 0.914
+base anchors, 18: mean 0.888, std 0.030, min 0.804, max 0.927
+base anchors, 24: mean 0.895, std 0.031, min 0.784, max 0.937
+base anchors, 36: mean 0.911, std 0.018, min 0.870, max 0.940
 random anchors, 0: mean 0.002, std 0.002, min 0.000, max 0.007
-random anchors, 6: mean 0.366, std 0.307, min 0.019, max 0.884
-random anchors, 12: mean 0.814, std 0.100, min 0.539, max 0.911
+random anchors, 6: mean 0.514, std 0.217, min 0.026, max 0.870
+random anchors, 12: mean 0.793, std 0.106, min 0.536, max 0.911
 random anchors, 18: mean 0.874, std 0.052, min 0.678, max 0.927
 random anchors, 24: mean 0.888, std 0.036, min 0.764, max 0.934
 random anchors, 36: mean 0.896, std 0.023, min 0.848, max 0.934

@@ -48,6 +48,7 @@ if __name__ == "__main__":
     text = text_jepa.embed_all(models["text"])[train_pool]  # (N, DIM)
     image = image_jepa.embed_all(models["image"], dataset.load(args.data))[train_pool]  # (N, DIM)
     n = len(train_pool)
+    row = {int(c): i for i, c in enumerate(train_pool)}  # configuration -> row
 
     for kind in ["base", "random"]:
         for m in ANCHORS:
@@ -55,8 +56,12 @@ if __name__ == "__main__":
             for _ in range(args.draws):
                 truth = rng.permutation(n)  # image row i <-> text row truth[i]
                 if kind == "base":
-                    drawn = alignment.base_anchors(2 * m, rng)  # some fall in the test pool
-                    labelled = np.flatnonzero(np.isin(train_pool, drawn))[:m]  # text rows
+                    labelled = []  # text rows
+                    while len(labelled) < m:
+                        group = [int(c) for c in alignment.base_anchors(6, rng)]
+                        if all(c in row for c in group):  # a whole group in the training pool
+                            labelled += [row[c] for c in group if row[c] not in labelled]
+                    labelled = np.array(labelled[:m], dtype=int)
                 else:
                     labelled = rng.choice(n, m, replace=False)
                 assert len(labelled) == m, f"{len(labelled)} anchors drawn, {m} asked"

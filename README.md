@@ -25,7 +25,7 @@ Mesures sur les 65 configurations de test, jamais vues à l'entraînement. Le d�
 
 | Mesure | Valeur |
 |---|---|
-| Configurations non ancrées correctement appariées, 18 ancres, moyenne ± écart-type sur 20 tirages | 95,9 ± 0,6 % (encodeur texte de graine 1), 86,9 ± 5,4 % (graine 0) |
+| Configurations non ancrées correctement appariées, 18 ancres, moyenne ± écart-type sur 20 tirages | 95,9 ± 0,5 % (encodeur texte de graine 1), 88,8 ± 3,0 % (graine 0) |
 | Idem sans ancre | 0,1 % |
 | Images générées dont les cinq attributs sont ceux de la description, U-Net 32 canaux, 4160 images | 76,3 % |
 | Idem, U-Net 64 canaux, 260 images | 87,3 % |

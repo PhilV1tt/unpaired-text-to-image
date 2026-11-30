@@ -1,22 +1,34 @@
-% Démarche expérimentale et résultats (projet fil rouge, MSc2 AI, ECE Paris).
+% Article du projet fil rouge (MSc2 AI, ECE Paris) : méthode, protocole, résultats.
 % Compiler : pdflatex 03_demarche_experimentale.tex (deux passes).
-% Les chiffres viennent des exécutions décrites en section 3 ; les commandes sont dans le README.
+% Figures : cd docs && uv run figures.py. Chiffres : sorties de anchors.py, generate.py,
+% classifier.py et control.py, voir la section Protocole et l'annexe.
 \documentclass[10pt,a4paper]{article}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage[french]{babel}
 \usepackage{lmodern}
 \usepackage[margin=2.2cm]{geometry}
-\usepackage{amsmath,amssymb}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{booktabs,tabularx}
 \usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
 \usepackage{caption}
 \usepackage[hidelinks]{hyperref}
 \captionsetup{font=small,labelfont=bf}
 \frenchsetup{StandardLists=true}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\T}{^{\top}}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\theoremstyle{definition}
+\newtheorem{hypothese}{Hypothèse}
+\renewcommand{\thehypothese}{\Alph{hypothese}}
 
 \title{\textbf{Générer une image à partir d'un texte sans paires annotées}\\[4pt]
-\large Alignement par la géométrie de deux JEPA et diffusion conditionnée sur MPI3D-real}
+\large Appariement par la géométrie de deux JEPA et diffusion conditionnée sur MPI3D-real}
 \author{Philémon Vittet \and Sidi Hamadi \and Ines Zerdani \and Patrick Yvan Eyike\\[2pt]
 \small MSc2 AI, ECE Paris}
 \date{30 novembre 2026}
@@ -25,116 +37,254 @@
 \maketitle
 
 \begin{abstract}
-Nous étudions la génération d'images à partir de descriptions texte lorsque aucune paire image-texte n'est fournie, à l'exception de quelques images étiquetées à la main, les ancres. Deux encodeurs JEPA sont entraînés séparément, l'un sur les photos de MPI3D-real, l'autre sur des descriptions de ses 648 configurations. Leurs espaces sont appariés par la seule géométrie (affectation quadratique des matrices de Gram), puis reliés par une carte apprise sur les paires retrouvées ; un modèle de diffusion conditionné par l'embedding image génère la photo d'une description. Avec 18 ancres, soit 3\,\% des configurations d'entraînement, l'appariement retrouve 94 à 96\,\% des configurations. Sur 65 configurations retirées de tout l'entraînement, 87,3\,\% des images générées portent les cinq attributs demandés selon un classifieur indépendant. Trois résultats contredisent notre plan initial : 5 ancres ne suffisent pas sur des encodeurs appris, les deux espaces ne sont pas reliés par une rotation, et les images générées n'améliorent pas un classifieur d'attributs qui généralise déjà.
+\noindent Nous étudions la génération d'images conditionnée par du texte lorsque la correspondance entre images et textes est inconnue, à l'exception de $m$ images étiquetées à la main, les ancres. Deux encodeurs JEPA sont entraînés séparément, l'un sur les photos de MPI3D-real, l'autre sur des descriptions de ses 648 configurations, avec la même loi de paires positives. La correspondance entre les 583 configurations d'entraînement est estimée par affectation quadratique des matrices de Gram des deux espaces, puis une carte non linéaire est ajustée sur les paires estimées et un modèle de diffusion conditionné par l'embedding image génère la photo d'une description. Avec $m=18$ ancres (3\,\% des configurations), l'appariement est exact pour $95{,}9\pm0{,}6$\,\% ou $86{,}9\pm5{,}4$\,\% des configurations non ancrées selon la graine de l'encodeur texte (moyenne et écart-type sur 20 tirages). Sur 65 configurations exclues de tous les entraînements, 87,3\,\% des images générées (IC à 95\,\% : 82,7 à 90,8) portent les cinq attributs demandés d'après un classifieur indépendant. Trois hypothèses formulées avant les expériences sont réfutées : un nombre d'ancres égal à la taille de base du groupe de symétrie ne suffit pas, les deux espaces ne sont pas reliés par une isométrie, et les images générées n'améliorent pas un classifieur d'attributs qui généralise déjà. Le code, les graines et les commandes sont publics.
 \end{abstract}
 
 \section{Introduction}
 
-Entraîner un générateur texte vers image demande en général des paires annotées. Balestriero et LeCun~\cite{platonic} montrent que deux JEPA entraînés séparément sur deux modalités d'un même monde apprennent, sous de bonnes vues, des espaces identiques à une transformation orthogonale près. Si c'est vrai, la correspondance entre texte et image peut se retrouver sans paires, par la géométrie seule. Les symétries du monde limitent cependant cette identification~\cite{symmetry} : deux valeurs d'attribut interchangeables ne peuvent pas être distinguées sans information extérieure.
+Un générateur texte vers image s'entraîne d'ordinaire sur des paires annotées. Une ligne de travaux récente soutient que ces paires sont en partie redondantes : des encodeurs entraînés séparément sur des modalités différentes d'un même monde convergeraient vers des représentations équivalentes~\cite{huh}. Balestriero et LeCun~\cite{platonic} en donnent une version précise pour les JEPA : sous des hypothèses d'injectivité des observations et de trou spectral, les minimiseurs sont uniques à une transformation orthogonale près. La correspondance entre modalités se réduirait alors à l'estimation d'une rotation, voire à un problème d'appariement sans supervision~\cite{rosetta}.
 
-Notre note de cadrage posait une hypothèse de recherche : un nombre d'ancres égal à la taille de base du groupe de symétrie du catalogue, 5 pour MPI3D-real, suffit à lever toutes les confusions. Elle posait aussi deux hypothèses d'usage. H1 : ajouter les images générées à l'entraînement d'un classifieur d'attributs lui fait gagner au moins 10 points d'exactitude sur des combinaisons d'attributs jamais vues. H2 : générer 16 images prend moins de 3\,s.
+Deux obstacles sont connus. D'une part, si les deux vues d'une paire positive montrent le même état du monde, le noyau induit est l'identité et le résultat d'unicité est vide~\cite{critique}. D'autre part, les symétries du monde bornent ce qui est identifiable sans supervision : aucune quantité de données ne départage deux appariements qui diffèrent d'un automorphisme~\cite{symmetry}.
 
-Ce document rapporte ce qui a été construit, les mesures, et les essais qui ont échoué.
+Nous testons cette chaîne de bout en bout sur un monde petit et entièrement connu, MPI3D-real~\cite{mpi3d}, où chaque quantité théorique (noyau, spectre, groupe de symétrie) se calcule exactement et où la correspondance vraie est disponible pour l'évaluation. Avant les expériences, nous avions fixé trois hypothèses.
 
-\section{Méthode}
+\begin{hypothese}[ancres]\label{hyp:anchors}
+Un ensemble d'ancres formant une base du groupe de symétrie du catalogue, de taille 5 pour MPI3D-real, suffit à apparier toutes les configurations. Elle est réfutée si des encodeurs appris demandent nettement plus d'ancres.
+\end{hypothese}
+\begin{hypothese}[valeur, H1 de la note de cadrage]\label{hyp:h1}
+Sur des combinaisons d'attributs jamais vues, un classifieur d'attributs entraîné sur les photos réelles et les images générées dépasse d'au moins 10 points d'exactitude le même classifieur entraîné sur les photos réelles seules.
+\end{hypothese}
+\begin{hypothese}[exploitation, H2 de la note de cadrage]\label{hyp:h2}
+Générer 16 images $64\times64$ prend moins de 3\,s sur une station NVIDIA DGX Spark.
+\end{hypothese}
 
-\paragraph{Données.} MPI3D-real~\cite{mpi3d} contient 1\,036\,800 photos $64\times64$ d'un bras robot portant un objet. Sept facteurs les décrivent. Cinq forment une \emph{configuration} : couleur de l'objet (6 valeurs), forme (6), taille (2), hauteur de caméra (3), couleur du fond (3), soit 648 configurations. Les deux autres sont les angles du bras ($40\times40$ positions par configuration). Une description texte est produite pour chaque configuration par une grammaire de paraphrases. 65 configurations, tirées avec la graine 0, sont retirées de tous les entraînements, texte et image ; les 583 autres forment l'ensemble d'entraînement.
+\paragraph{Contributions.} (i) Une chaîne complète et reproductible, de l'entraînement des deux encodeurs à la génération, qui n'utilise que 18 paires image-texte. (ii) Une mesure de l'effet du nombre et du choix des ancres sur l'appariement : le nombre compte, le choix non, et l'échec à peu d'ancres vient de l'optimisation et non du critère. (iii) Le constat que la relation entre les deux espaces appris n'est pas une isométrie, et sa conséquence sur la génération. (iv) Trois résultats négatifs documentés.
 
-\paragraph{Vues et encodeurs.} Les deux encodeurs sont entraînés avec l'objectif LeJEPA~\cite{lejepa} (prédiction entre vues et régularisation SIGReg), en dimension 32. L'encodeur texte est un transformer à 2 couches (106\,k paramètres), l'encodeur image un réseau convolutif (1,8\,M paramètres). Une paire positive montre une configuration et une configuration \emph{voisine}, tirée selon un noyau $K$ défini comme produit, sur les cinq facteurs, d'une marche sur un graphe : cycle pour la couleur de l'objet, chemin pour la hauteur de caméra, graphe complet pour les trois autres, avec une probabilité de saut par facteur comprise entre 0,05 et 0,20. Le même noyau sert aux deux modalités. L'embedding de référence d'une configuration est la moyenne sur 8 paraphrases (texte) ou sur 16 positions du bras (image).
+\section{Travaux liés}
 
-\paragraph{Appariement.} Soient $X\in\mathbb{R}^{n\times d}$ les embeddings image et $Y\in\mathbb{R}^{n\times d}$ les embeddings texte des $n=583$ configurations d'entraînement, blanchis. Les lignes de $X$ sont mélangées. Nous cherchons la permutation $P$ qui maximise $\operatorname{tr}\!\left(XX^\top P\,YY^\top P^\top\right)$, avec le solveur FAQ~\cite{faq} (5 départs aléatoires), les ancres fixant une partie de $P$. La solution est ensuite affinée par 5 tours de Procrustes orthogonal et d'affectation linéaire~\cite{grave}. Les ancres sont tirées par groupes de 6 configurations qui montrent chacune des valeurs de chaque facteur.
+\paragraph{Représentations convergentes.} L'hypothèse des représentations platoniciennes~\cite{huh} est formalisée pour les JEPA dans~\cite{platonic}, qui relie le minimiseur à l'embedding spectral du noyau des paires positives. La note~\cite{critique} montre que la prémisse d'unicité est insatisfaite pour des paires de même état et dresse l'inventaire de ce qui fixe la rotation et la permutation résiduelles ; nos ancres sont, dans son vocabulaire, des ancres de correspondance.
 
-\paragraph{Carte texte vers image.} Un perceptron à deux couches cachées de largeur 256 est ajusté sur les paires retrouvées (2000 pas, AdamW). Il envoie l'embedding texte d'une configuration jamais vue dans l'espace image.
+\paragraph{Appariement sans paires.} L'alignement d'embeddings de mots sans dictionnaire alterne l'estimation d'une rotation et d'une affectation~\cite{grave}. L'appariement de graphes pondérés est un problème d'affectation quadratique, NP-difficile, dont FAQ~\cite{faq} est une relaxation continue résolue par Frank-Wolfe ; des sommets connus à l'avance (graines) en améliorent fortement la résolution. \cite{rosetta} apparie texte et image sans aucune paire sur des données naturelles ; nous ne nous y comparons pas (section~\ref{sec:limits}).
 
-\paragraph{Diffusion.} Un DDPM~\cite{ddpm} à 1000 pas, de type U-Net sans attention, prédit le bruit conditionnellement à l'embedding image ; la condition est retirée avec probabilité 0,1 pendant l'entraînement et l'échantillonnage utilise une guidance sans classifieur~\cite{cfg} de poids 2. Deux tailles sont comparées : 32 canaux de base (3,7\,M paramètres, 300\,000 pas) et 64 canaux (14,9\,M paramètres, 200\,000 pas), lots de 128.
+\paragraph{Génération.} Nous utilisons un DDPM~\cite{ddpm} avec guidance sans classifieur~\cite{cfg}, sans modification.
 
-\paragraph{Classifieur de contrôle.} Un réseau convolutif à cinq têtes, entraîné sur les photos réelles des configurations d'entraînement (50\,000 pas), lit les attributs d'une image. Il sert de mesure : une image générée est comptée juste pour un attribut si le classifieur y lit la valeur de la description.
+\section{Cadre et méthode}
 
-\section{Protocole}
+La figure~\ref{fig:pipeline} résume la chaîne.
 
-Tous les entraînements et toutes les mesures ont été exécutés sur deux stations NVIDIA DGX Spark (un GPU GB10 chacune, PyTorch 2.15). Les graines sont celles du code : 0 partout, et 1 pour un second encodeur texte. Les encodeurs sont entraînés 100\,000 pas. Sauf mention contraire, une plage « $a$ à $b$ » donne le minimum et le maximum sur plusieurs tirages des ancres et du mélange. Les mesures des sections~\ref{sec:gen} et~\ref{sec:hyp} se relancent avec \texttt{generate.py} et \texttt{classifier.py} ; celles de la section~\ref{sec:neg} ont été faites avec des scripts qui ne sont pas conservés dans le dépôt.
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\sffamily\footnotesize, node distance=5mm and 7mm,
+  box/.style={draw=black!60, rounded corners=2pt, minimum height=8mm, minimum width=22mm, align=center, fill=#1},
+  box/.default={black!4},
+  arr/.style={-{Stealth[length=4pt]}, black!70, line width=0.5pt}]
+\node[box=blue!8] (img) {photos\\MPI3D-real};
+\node[box=blue!8, below=14mm of img] (txt) {descriptions\\(paraphrases)};
+\node[box, right=of img] (fi) {encodeur image\\JEPA $f$};
+\node[box, right=of txt] (ft) {encodeur texte\\JEPA $g$};
+\node[box=orange!12, right=10mm of fi, yshift=-11mm] (match) {appariement\\$\hat P$ (QAP + ancres)};
+\node[box=orange!12, right=of match] (map) {carte $h$\\texte $\to$ image};
+\node[box=green!10, right=of map, yshift=11mm] (ddpm) {DDPM\\conditionné};
+\node[box=green!10, below=14mm of ddpm] (clf) {classifieur\\d'attributs};
+\draw[arr] (img) -- (fi);
+\draw[arr] (txt) -- (ft);
+\draw[arr] (fi) -| (match);
+\draw[arr] (ft) -| (match);
+\draw[arr] (match) -- (map);
+\draw[arr] (map) -| node[pos=0.25, above]{$h(g(t))$} (ddpm);
+\draw[arr] (fi) -- node[above, pos=0.5]{$f(x)$, entraînement} (ddpm);
+\draw[arr] (ddpm) -- node[right]{images générées} (clf);
+\node[left=1mm of match, text=black!60] {18 ancres};
+\end{tikzpicture}
+\caption{Chaîne complète. Les deux encodeurs sont entraînés séparément. Le DDPM est entraîné avec l'embedding image $f(x)$ de la photo à reconstruire ; à la génération il reçoit $h(g(t))$, l'embedding de la description $t$ envoyé dans l'espace image. Le classifieur ne sert qu'à la mesure.}
+\label{fig:pipeline}
+\end{figure}
 
-\section{Résultats}
+\subsection{Monde, observations et découpage}
 
-\subsection{Les paires positives doivent relier des configurations différentes}
+MPI3D-real contient 1\,036\,800 photos $64\times64$ indexées par sept facteurs. Nous appelons \emph{configuration} un état $z\in\mathcal Z$ des cinq premiers : couleur de l'objet (6 valeurs), forme (6), taille (2), hauteur de caméra (3), couleur du fond (3) ; $|\mathcal Z| = 648$. Les deux facteurs restants, les angles du bras ($40\times40$ positions), sont traités comme une nuisance. Une observation image est une photo $x$ d'une configuration ; une observation texte est une phrase $t$ produite par une grammaire de paraphrases à partir de $z$.
 
-Dans une première version, les deux vues d'une paire montraient la même configuration. Le noyau des paires positives est alors l'identité : l'optimum de l'objectif sépare les 648 configurations sans ordonner leurs distances, et l'appariement n'a aucune géométrie à exploiter. C'est le défaut analysé dans~\cite{critique}. Le noyau de voisinage de la section 2 le corrige. Contrôle : deux encodeurs texte entraînés avec les graines 0 et 1 sont appariés à 100\,\% avec 18 ancres.
+Un ensemble $\mathcal Z_{\mathrm{test}}$ de 65 configurations, tiré uniformément avec la graine 0, est exclu de tous les entraînements des deux modalités. Les $n=583$ configurations restantes forment $\mathcal Z_{\mathrm{train}}$. Ce découpage évalue la généralisation à des combinaisons d'attributs jamais observées, non à de nouvelles images de combinaisons connues.
 
-\subsection{Nombre d'ancres}
+\subsection{Loi des paires positives}
 
-Le tableau~\ref{tab:anchors} donne la part de configurations correctement appariées entre image et texte. Avec 5 ancres formant une base du groupe de symétrie, nombre validé sur l'embedding spectral exact dans la note de cadrage, l'appariement échoue.
+Chaque facteur $j$ reçoit un graphe $G_j$ sur ses $n_j$ valeurs et une probabilité de saut $\varepsilon_j$, d'où une matrice de transition $F_j\in\R^{n_j\times n_j}$ symétrique : depuis une valeur, la marche passe à un voisin donné avec probabilité $\varepsilon_j$ (cycle, chemin) ou $\varepsilon_j/(n_j-1)$ (graphe complet), et reste sur place sinon. Le noyau du monde est le produit de Kronecker
+\begin{equation}
+K \;=\; F_1\otimes F_2\otimes F_3\otimes F_4\otimes F_5 \;\in\;\R^{648\times648},
+\label{eq:kernel}
+\end{equation}
+restreint à $\mathcal Z_{\mathrm{train}}$, la masse sortante étant reportée sur la diagonale ; $K$ reste symétrique et stochastique, donc de loi stationnaire uniforme. Le tableau~\ref{tab:kernel} donne les graphes retenus. Une paire positive est $(o, o')$ où $o$ observe $z$ uniforme et $o'$ observe $z'\sim K(z,\cdot)$, la nuisance (paraphrase, position du bras) étant tirée indépendamment. Le même $K$ sert aux deux modalités.
 
 \begin{table}[h]
 \centering
-\caption{Part des 583 configurations correctement appariées (minimum à maximum). À gauche : 5 tirages, encodeur texte de graine 1, selon le nombre de départs du solveur. À droite : 10 tirages, 5 départs, ancres par groupes de 6.}
+\caption{Graphe et probabilité de saut par facteur, et groupe d'automorphismes du graphe.}
+\label{tab:kernel}
+\begin{tabular}{@{}lclcl@{}}
+\toprule
+Facteur & Valeurs & Graphe & $\varepsilon_j$ & Automorphismes (ordre) \\
+\midrule
+Couleur de l'objet & 6 & cycle $C_6$ & 0,05 & diédral $D_6$ (12) \\
+Forme & 6 & complet $K_6$ & 0,15 & symétrique $S_6$ (720) \\
+Taille & 2 & complet $K_2$ & 0,10 & $S_2$ (2) \\
+Hauteur de caméra & 3 & chemin $P_3$ & 0,20 & retournement (2) \\
+Couleur du fond & 3 & complet $K_3$ & 0,08 & $S_3$ (6) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Les valeurs propres de $K$ sont les produits des valeurs propres des $F_j$. Sur les 648 configurations, les 32 premières valeurs propres non triviales valent de 0,950 à 0,760 et la suivante 0,748 (figure~\ref{fig:spectrum}) : la dimension $d=32$ coïncide avec un trou spectral. La restriction à $\mathcal Z_{\mathrm{train}}$ lève les multiplicités. Le groupe des permutations de $\mathcal Z$ qui laissent $K$ invariant contient le produit des groupes du tableau~\ref{tab:kernel}, d'ordre $12\cdot720\cdot2\cdot2\cdot6 = 207\,360$ ; toute permutation de ce groupe transforme un appariement correct en un appariement de même score pour tout critère qui ne dépend que de la géométrie induite par $K$.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.56\textwidth]{figures/spectre_noyau.pdf}
+\caption{Spectre du noyau~\eqref{eq:kernel} sur les 648 configurations. Les paliers sont les multiplicités dues aux symétries.}
+\label{fig:spectrum}
+\end{figure}
+
+\subsection{Encodeurs}
+
+Les encodeurs $f$ (image, réseau convolutif à 4 couches, 1,8\,M paramètres) et $g$ (texte, transformer à 2 couches de largeur 64, 106\,k paramètres) sont à valeurs dans $\R^{d}$, $d=32$. Ils minimisent séparément l'objectif LeJEPA~\cite{lejepa} sur des lots de $B$ paires :
+\begin{equation}
+\mathcal L \;=\; \frac{1}{2Bd}\sum_{v=1}^{2}\sum_{b=1}^{B}\bigl\lVert u_{v,b}-\bar u_b\bigr\rVert^2 \;+\; \lambda\,\mathrm{SIGReg}\bigl(\{u_{v,b}\}\bigr),
+\qquad \bar u_b=\tfrac12(u_{1,b}+u_{2,b}),
+\label{eq:lejepa}
+\end{equation}
+où $u_{v,b}$ est l'embedding de la vue $v$ de la paire $b$ et SIGReg est la statistique d'Epps-Pulley entre la loi empirique des embeddings projetés sur 1024 directions aléatoires et $\mathcal N(0,1)$, qui pousse la loi des embeddings vers $\mathcal N(0, I_d)$. L'encodeur image suit la pondération $(1-\lambda,\lambda)$ de l'implémentation de référence et applique SIGReg à chaque vue ; l'encodeur texte applique~\eqref{eq:lejepa} tel quel. Sous blanchiment exact, le minimiseur de population du premier terme est l'embedding spectral de $K$, soit ses $d$ premiers vecteurs propres non constants, à une rotation près lorsque $\lambda_d(K)>\lambda_{d+1}(K)$~\cite{platonic}. L'embedding de référence d'une configuration est la moyenne de $g$ sur 8 paraphrases, ou de $f$ sur 16 positions du bras ; on note $X\in\R^{n\times d}$ (image) et $Y\in\R^{n\times d}$ (texte) les matrices obtenues sur $\mathcal Z_{\mathrm{train}}$, centrées et blanchies.
+
+\subsection{Appariement}
+
+Les lignes de $X$ sont présentées dans un ordre inconnu : $X = \Pi^\star X_0$ où $X_0$ est rangée comme $Y$ et $\Pi^\star$ est une permutation tirée uniformément. Si $X_0 \approx YQ$ pour une matrice orthogonale $Q$, alors $X_0X_0\T\approx YY\T$, et $\Pi^\star$ maximise
+\begin{equation}
+\hat P \;\in\; \argmax_{P\in\mathfrak S_n}\; \tr\!\bigl(XX\T\,P\,YY\T P\T\bigr)
+\quad\text{sous}\quad P_{i_k j_k}=1,\; k=1,\dots,m,
+\label{eq:qap}
+\end{equation}
+où les $(i_k,j_k)$ sont les ancres. Le problème~\eqref{eq:qap} est une affectation quadratique. Nous le résolvons par FAQ~\cite{faq} avec $s=5$ initialisations aléatoires dans le polytope de Birkhoff, en gardant la solution de plus grand score, puis par 5 itérations de Procrustes orthogonal et d'affectation linéaire~\cite{grave}. Les ancres sont tirées soit uniformément, soit \emph{en bases} : par groupes de 6 configurations dont les valeurs, pour chaque facteur, parcourent toutes les valeurs du facteur.
+
+\subsection{Carte, génération et mesure}
+
+Une carte $h:\R^d\to\R^d$, perceptron à deux couches cachées de largeur 256, est ajustée par moindres carrés sur les paires estimées $\{(y_{\hat P(i)}, x_i)\}$ (2000 pas d'AdamW). Un DDPM $\epsilon_\theta(x_\tau,\tau,c)$ à $T=1000$ pas, U-Net sans attention, est entraîné avec $c=f(x)$ et abandon de la condition avec probabilité 0,1 ; l'échantillonnage utilise $\tilde\epsilon=(1+w)\,\epsilon_\theta(x_\tau,\tau,c)-w\,\epsilon_\theta(x_\tau,\tau,\varnothing)$ avec $w=2$ et $c=h(g(t))$. Deux largeurs sont comparées : 32 canaux (3,7\,M paramètres, 300\,000 pas) et 64 canaux (14,9\,M paramètres, 200\,000 pas).
+
+La mesure utilise un classifieur d'attributs $\kappa$ à cinq têtes, entraîné sur les photos réelles de $\mathcal Z_{\mathrm{train}}$. Pour une image générée depuis la description de $z$, l'\emph{exactitude de l'attribut $j$} vaut 1 si $\kappa_j$ rend $z_j$, et l'\emph{exactitude conjointe} vaut 1 si les cinq attributs sont justes.
+
+\section{Protocole}
+\label{sec:protocol}
+
+\paragraph{Entraînements.} Encodeurs : 100\,000 pas, graines 0 (image) et 0, 1 (texte). Classifieur : 50\,000 pas. Les hyperparamètres sont en annexe~\ref{app:hyper}. Calcul sur deux stations NVIDIA DGX Spark (un GPU GB10 chacune), PyTorch 2.15.
+
+\paragraph{Appariement.} Le score est la part des configurations \emph{non ancrées} dont l'image reçoit le bon texte. Pour chaque condition (nombre d'ancres, mode de tirage, graine de l'encodeur texte), nous rapportons la moyenne et l'écart-type empirique sur 20 tirages indépendants de $\Pi^\star$ et des ancres (\texttt{anchors.py}).
+
+\paragraph{Génération.} Pour chaque configuration de $\mathcal Z_{\mathrm{test}}$, $N$ images sont générées ($N=4$ ou 64). Les intervalles de confiance à 95\,\% sont des intervalles de Wilson sur le nombre d'images ; ils supposent les images indépendantes, ce qui est optimiste puisque les images d'une même configuration partagent leur condition. Une seule exécution de la chaîne (graine 0, appariement à 95,5\,\%) est rapportée par ligne.
+
+\paragraph{Ce qui n'est pas reproductible depuis le dépôt.} Les essais de la section~\ref{sec:neg} et le tableau~\ref{tab:starts} ont été mesurés avec des scripts non conservés ; leurs chiffres sont donnés à titre indicatif, sans écart-type.
+
+\section{Résultats}
+
+\subsection{Des paires de même état ne donnent aucune géométrie exploitable}
+
+Avec $K=I$ (deux paraphrases d'une même configuration, deux positions du bras), tout encodeur blanchi qui sépare les configurations est optimal pour~\eqref{eq:lejepa} et rien ne contraint les distances entre configurations~\cite{critique}. Nous avons observé ce défaut sur la première version du code et l'avons corrigé par le noyau~\eqref{eq:kernel}. Contrôle de cohérence : deux encodeurs texte de graines 0 et 1, entraînés avec~\eqref{eq:kernel}, sont appariés à 100\,\% avec 18 ancres (\texttt{control.py}).
+
+\subsection{Nombre et choix des ancres}
+
+Le tableau~\ref{tab:anchors} et la figure~\ref{fig:anchors} donnent le score d'appariement image-texte. Sans ancre, le score est nul (0,001) : le critère~\eqref{eq:qap} seul ne lève pas les symétries, conformément à~\cite{symmetry}. Le score croît avec $m$ puis sature dès $m=12$ : à 0,96 pour la graine texte 1, autour de 0,87 à 0,90 pour la graine 0. À $m=6$ la dispersion entre tirages est très grande (écart-type de 0,24 à 0,31).
+
+\begin{table}[h]
+\centering
+\caption{Part des configurations non ancrées correctement appariées, moyenne $\pm$ écart-type sur 20 tirages (\texttt{anchors.py}, $s=5$ initialisations).}
 \label{tab:anchors}
+\begin{tabular}{@{}rcccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Encodeur texte, graine 0} & \multicolumn{2}{c}{Encodeur texte, graine 1} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+$m$ & en bases & au hasard & en bases & au hasard \\
+\midrule
+0 & 0,001 $\pm$ 0,002 & 0,002 $\pm$ 0,002 & 0,001 $\pm$ 0,002 & 0,002 $\pm$ 0,001 \\
+6 & 0,541 $\pm$ 0,259 & 0,366 $\pm$ 0,307 & 0,693 $\pm$ 0,236 & 0,600 $\pm$ 0,300 \\
+12 & 0,847 $\pm$ 0,056 & 0,814 $\pm$ 0,100 & 0,958 $\pm$ 0,006 & 0,955 $\pm$ 0,022 \\
+18 & 0,869 $\pm$ 0,054 & 0,874 $\pm$ 0,052 & 0,959 $\pm$ 0,006 & 0,956 $\pm$ 0,021 \\
+24 & 0,897 $\pm$ 0,039 & 0,888 $\pm$ 0,036 & 0,961 $\pm$ 0,007 & 0,960 $\pm$ 0,007 \\
+36 & 0,887 $\pm$ 0,048 & 0,896 $\pm$ 0,023 & 0,961 $\pm$ 0,007 & 0,962 $\pm$ 0,008 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.72\textwidth]{figures/ancres.pdf}
+\caption{Score d'appariement selon le nombre d'ancres (barres : un écart-type sur 20 tirages).}
+\label{fig:anchors}
+\end{figure}
+
+\paragraph{Le choix des ancres compte peu.} Des ancres tirées en bases ne font pas significativement mieux que des ancres tirées au hasard : à $m=6$, test de Welch $p=0{,}06$ (graine 0) et $p=0{,}28$ (graine 1) ; à $m=18$, $p=0{,}77$ et $p=0{,}55$. Le seul effet visible des bases est une dispersion plus faible à $m=12$ et $m=18$ pour la graine 1 (écart-type de 0,006 contre 0,02). C'est le nombre d'ancres, et non leur structure, qui détermine le succès.
+
+\paragraph{Le plafond.} La saturation sous 1 n'est pas due au solveur : initialisé en $\Pi^\star$, il rend aussi 96\,\% (voir ci-dessous). Le maximiseur du critère diffère donc lui-même de $\Pi^\star$ sur environ 4\,\% des configurations : c'est une limite des représentations, pas de la recherche.
+
+\begin{table}[h]
+\centering
+\caption{Effet du nombre d'initialisations $s$ du solveur à peu d'ancres (encodeur texte de graine 1, ancres formant une base, 5 tirages, minimum à maximum, ancres incluses dans le score). Mesure indicative.}
+\label{tab:starts}
 \begin{tabular}{@{}lccc@{}}
 \toprule
-Ancres & 5 départs & 40 départs & 200 départs \\
+Ancres & $s=5$ & $s=40$ & $s=200$ \\
 \midrule
 5 & 3 à 20\,\% & 9 à 86\,\% & 37 à 94\,\% \\
 6 & 18 à 61\,\% & 29 à 94\,\% & 29 à 94\,\% \\
 \bottomrule
 \end{tabular}
-\hspace{1.2cm}
-\begin{tabular}{@{}lcc@{}}
-\toprule
-Ancres & Texte, graine 0 & Texte, graine 1 \\
-\midrule
-6 & 5 à 67\,\% & -- \\
-12 & 67 à 95\,\% & -- \\
-18 & 67 à 93\,\% & 94 à 96\,\% \\
-\bottomrule
-\end{tabular}
 \end{table}
 
-L'échec vient du solveur et non du critère. Initialisé à la vraie permutation, le solveur y reste (96\,\% de paires justes après affinage), et aucun départ aléatoire n'atteint un score supérieur. Les solutions fausses sont des optimums locaux où les valeurs d'un facteur, le plus souvent la forme, sont permutées. Des ancres qui couvrent toutes les valeurs de chaque facteur écartent ces optimums. Nous retenons 18 ancres. L'hypothèse de recherche est donc réfutée selon son propre critère : des encodeurs appris demandent nettement plus d'ancres que la taille de base du groupe. Le résultat dépend de la graine de l'encodeur texte.
+\paragraph{L'échec à peu d'ancres est un échec d'optimisation.} Initialisé en $\Pi^\star$, le solveur y reste et l'affinage rend 96\,\% de paires justes ; sur 5 tirages, aucune des solutions obtenues depuis 5 ou 40 initialisations aléatoires n'a un score~\eqref{eq:qap} supérieur. Le maximiseur de~\eqref{eq:qap} est donc, à 4\,\% près, la bonne permutation, et les mauvaises solutions sont des maxima locaux. Le tableau~\ref{tab:starts} le confirme : à nombre d'ancres fixé, augmenter $s$ de 5 à 200 fait passer le meilleur tirage de 20 à 94\,\%. Dans ces maxima locaux, les valeurs d'un facteur, le plus souvent la forme (graphe complet, 720 automorphismes), sont permutées en bloc.
 
-\subsection{Les deux espaces ne sont pas reliés par une rotation}
+\paragraph{Verdict sur l'hypothèse~\ref{hyp:anchors}.} Réfutée sur ses deux volets. Cinq ancres suffisent sur l'embedding spectral exact (note de cadrage) mais non sur des encodeurs appris avec le solveur utilisé, et des ancres quelconques font aussi bien qu'une base.
 
-Avec le protocole de~\cite{platonic}, une rotation ajustée sur 324 paires connues donne un rappel au rang~1 de 0,730 (graine 0) et 0,772 (graine 1) sur les autres configurations, et de 0,923 et 0,938 parmi les 65 configurations de test ; la part de 10 plus proches voisins communs est de 0,478 et 0,490. Pour référence, \cite{platonic} rapporte 4,4\,\% de rappel au rang~1 sur Flickr en dimension 384, sur un monde bien plus grand.
+\subsection{La relation entre les deux espaces n'est pas une isométrie}
 
-L'erreur d'une carte affine ajustée sur les paires retrouvées est de 0,261 sur les configurations de test, contre 0,018 pour le perceptron. Les deux espaces sont reliés par une déformation lisse, non par une isométrie. La conséquence sur la génération est directe (tableau~\ref{tab:gen}).
+Avec le protocole de~\cite{platonic}, une rotation ajustée par Procrustes sur 324 paires connues donne, sur les configurations restantes, un rappel au rang 1 de 0,730 (graine texte 0) et 0,772 (graine 1), et de 0,923 et 0,938 lorsque la recherche est restreinte aux 65 configurations de test. La part de 10 plus proches voisins mutuels est de 0,478 et 0,490. À titre de repère, \cite{platonic} rapporte un rappel au rang 1 de 4,4\,\% sur Flickr en dimension 384 ; les deux mondes ne sont pas comparables en taille.
+
+Sur $\mathcal Z_{\mathrm{test}}$, l'erreur quadratique moyenne de la carte texte vers image est de 0,261 pour une carte affine et de 0,018 pour le perceptron $h$, les deux étant ajustés sur les mêmes paires estimées. La figure~\ref{fig:spaces} montre l'écart : après la meilleure rotation, la forme et la hauteur de caméra occupent des régions comparables dans les deux espaces, pas la couleur de l'objet. Les deux encodeurs partagent donc la structure de voisinage, que le critère~\eqref{eq:qap} exploite, mais pas la métrique.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/espaces.pdf}
+\caption{Embeddings des 648 configurations, image (haut) et texte après la meilleure rotation vers l'image (bas, rotation ajustée sur toutes les paires vraies). Chaque colonne projette sur le plan qui sépare le mieux les valeurs d'un facteur dans l'espace image ; la couleur du point est la valeur du facteur.}
+\label{fig:spaces}
+\end{figure}
 
 \subsection{Génération sur les configurations de test}
 \label{sec:gen}
 
-Le classifieur de contrôle lit les photos réelles des configurations de test avec une exactitude de 0,996 (couleur), 0,946 (forme), 0,999 (taille), 1,000 (caméra) et 1,000 (fond) ; c'est la borne de la mesure. Le tableau~\ref{tab:gen} donne la part d'images générées dont l'attribut lu est celui de la description, pour la chaîne complète sans paires (appariement à 95,5\,\% dans cette exécution).
-
 \begin{table}[h]
 \centering
-\caption{Exactitude des attributs des images générées pour les 65 configurations de test, lue par le classifieur de contrôle. « Oracle » : le DDPM reçoit le vrai embedding image de la configuration.}
+\caption{Exactitude des attributs des images générées pour $\mathcal Z_{\mathrm{test}}$, lue par $\kappa$. « Oracle » : $c=f(x)$ moyen de la configuration, soit la borne du DDPM à appariement parfait. Entre crochets : intervalle de Wilson à 95\,\%.}
 \label{tab:gen}
-\begin{tabular}{@{}llrcccccc@{}}
+\small
+\begin{tabular}{@{}llrcccccl@{}}
 \toprule
-U-Net & Condition & Images & Couleur & Forme & Taille & Caméra & Fond & Les cinq \\
+U-Net & Condition & Images & Couleur & Forme & Taille & Caméra & Fond & Conjointe \\
 \midrule
-32 canaux & carte affine & 260 & -- & -- & -- & -- & -- & 0,354 \\
-32 canaux & perceptron & 260 & 1,000 & 0,788 & 0,981 & 0,985 & 1,000 & 0,754 \\
-32 canaux & oracle & 260 & -- & -- & -- & -- & -- & 0,796 \\
-32 canaux & perceptron & 4160 & 1,000 & 0,798 & 0,980 & 0,985 & 0,999 & 0,763 \\
-64 canaux & perceptron & 260 & 1,000 & 0,888 & 1,000 & 0,985 & 1,000 & 0,873 \\
+32 canaux & carte affine & 260 & -- & -- & -- & -- & -- & 0,354 [0,298 ; 0,414] \\
+32 canaux & $h$ & 260 & 1,000 & 0,788 & 0,981 & 0,985 & 1,000 & 0,754 [0,698 ; 0,802] \\
+32 canaux & oracle & 260 & -- & -- & -- & -- & -- & 0,796 [0,743 ; 0,841] \\
+32 canaux & $h$ & 4160 & 1,000 & 0,798 & 0,980 & 0,985 & 0,999 & 0,763 [0,750 ; 0,776] \\
+64 canaux & $h$ & 260 & 1,000 & 0,888 & 1,000 & 0,985 & 1,000 & 0,873 [0,827 ; 0,908] \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-À modèle égal, la chaîne sans paires perd 4 points par rapport à l'oracle. L'erreur restante porte sur la forme et diminue quand le U-Net grandit : c'est le modèle de diffusion, et non l'appariement, qui limite la qualité. La figure~\ref{fig:samples} montre des exemples.
+Sur les photos réelles de $\mathcal Z_{\mathrm{test}}$, $\kappa$ atteint 0,996 (couleur), 0,946 (forme), 0,999 (taille), 1,000 (caméra) et 1,000 (fond) ; l'exactitude mesurée de la forme est donc bornée par l'erreur de $\kappa$ lui-même. Le tableau~\ref{tab:gen} appelle trois lectures. La carte affine échoue (0,354), en accord avec la section précédente. Avec $h$, l'écart à l'oracle (0,754 contre 0,796) est à l'intérieur des intervalles : à cette précision, l'appariement sans paires ne coûte rien de mesurable. L'erreur résiduelle porte sur la forme et diminue quand le U-Net grandit : 0,798 [0,786 ; 0,810] à 32 canaux sur 4160 images, 0,888 [0,844 ; 0,921] à 64 canaux sur 260 images : le modèle de diffusion est le facteur limitant. La figure~\ref{fig:samples} donne des exemples.
 
 \begin{figure}[h]
 \centering
-\includegraphics[height=0.52\textheight]{03_images_generees.png}
-\caption{Douze configurations de test (U-Net 32 canaux). Colonne de gauche : une photo réelle de la configuration, jamais vue par le système. À droite : quatre images générées depuis sa description.}
+\includegraphics[height=0.40\textheight]{03_images_generees.png}
+\caption{Douze configurations de $\mathcal Z_{\mathrm{test}}$ (U-Net 32 canaux). Colonne de gauche : une photo réelle de la configuration, jamais vue par le système. À droite : quatre images générées depuis sa description.}
 \label{fig:samples}
 \end{figure}
 
-\subsection{Hypothèses H1 et H2}
-\label{sec:hyp}
-
-\paragraph{H1.} Le tableau~\ref{tab:h1} compare le classifieur entraîné sur les photos réelles seules et le même classifieur dont un quart de chaque lot est remplacé par les 4160 images générées des configurations de test. H1 n'est pas tenue. La baseline dépasse 0,94 sur chaque attribut, ce qui rendait un gain de 10 points impossible. Sur la forme, le gain de 1,3 point à graine égale est inférieur à l'écart de 2,3 points entre deux graines de la baseline.
+\subsection{Hypothèses \ref{hyp:h1} et \ref{hyp:h2}}
 
 \begin{table}[h]
 \centering
-\caption{Exactitude du classifieur d'attributs sur 2048 photos réelles des configurations de test (50\,000 pas).}
+\caption{Exactitude de $\kappa$ sur 2048 photos réelles de $\mathcal Z_{\mathrm{test}}$ selon ses données d'entraînement.}
 \label{tab:h1}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
@@ -142,38 +292,69 @@ Entraînement & Couleur & Forme & Taille & Caméra & Fond \\
 \midrule
 Photos réelles, graine 0 & 0,996 & 0,946 & 0,999 & 1,000 & 1,000 \\
 Photos réelles, graine 1 & 0,999 & 0,969 & 0,999 & 1,000 & 1,000 \\
-Réelles et générées, graine 0 & 0,998 & 0,959 & 1,000 & 1,000 & 1,000 \\
+Réelles et générées (25\,\% du lot), graine 0 & 0,998 & 0,959 & 1,000 & 1,000 & 1,000 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{H2.} Générer 16 images sur un GPU libre prend 9,4 et 9,6\,s (deux essais) avec le U-Net 32 canaux, 25,2 et 25,3\,s avec le U-Net 64 canaux. H2 n'est pas tenue avec 1000 pas de DDPM et deux évaluations du réseau par pas.
+\paragraph{Hypothèse~\ref{hyp:h1}.} Réfutée, et mal posée. Les 4160 images générées de $\mathcal Z_{\mathrm{test}}$ remplacent un quart de chaque lot d'entraînement. La référence dépasse déjà 0,94 sur chaque attribut, ce qui exclut un gain de 10 points. Sur la forme, le gain à graine égale ($+1{,}3$ point) est inférieur à l'écart entre deux graines de la référence ($2{,}3$ points) : l'effet n'est pas distinguable de la variance d'entraînement. Tester cette hypothèse demanderait un monde où le classifieur généralise mal aux combinaisons absentes.
 
-\subsection{Essais sans effet}
+\paragraph{Hypothèse~\ref{hyp:h2}.} Réfutée. Sur un GPU inoccupé, 16 images demandent 9,4 et 9,6\,s (deux essais) avec 32 canaux, 25,2 et 25,3\,s avec 64 canaux. Le coût est de $2T=2000$ évaluations du réseau par lot.
+
+\subsection{Modifications sans effet}
 \label{sec:neg}
 
-Quatre modifications ont été mesurées puis retirées. (i) Réduire la dimension à 15, au trou spectral du noyau avec des graphes complets : 34 à 38\,\% de configurations appariées, même avec 32 ancres. (ii) Rendre les fréquences des valeurs inégales (loi de Zipf) pour casser les symétries : l'appariement entre deux encodeurs texte s'améliore, pas celui entre texte et image. (iii) Entraîner l'encodeur image avec les hyperparamètres de l'encodeur texte : 87 à 92\,\%. (iv) Augmenter les itérations du solveur, l'initialiser par les ancres seules ou réétiqueter la solution par les symétries du catalogue : pas de gain.
+(i) Réduire $d$ à 15 avec des graphes complets pour tous les facteurs, de sorte que $d$ tombe sur l'unique trou spectral : 34 à 38\,\% de configurations appariées, y compris avec 32 ancres. (ii) Tirer les valeurs des facteurs selon une loi de Zipf pour briser les symétries : gain entre deux encodeurs texte, aucun entre texte et image. (iii) Entraîner $f$ avec les hyperparamètres de $g$ : 87 à 92\,\%. (iv) Augmenter le nombre d'itérations de FAQ, initialiser par Procrustes sur les ancres seules, ou réétiqueter la solution par les automorphismes du tableau~\ref{tab:kernel} : aucun gain.
 
-\section{Limites}
+\section{Discussion et limites}
+\label{sec:limits}
 
-Le monde étudié est petit, synthétique dans sa structure et parfaitement équilibré ; rien n'indique que les résultats se transfèrent à des images naturelles. Les plages rapportées portent sur 5 ou 10 tirages et une ou deux graines d'entraînement, sans intervalle de confiance. La qualité des images est mesurée par un classifieur entraîné sur les mêmes photos réelles, et non par une mesure de distribution : le FID et la diversité n'ont pas été calculés. Les expériences suivantes, prévues dans la note de cadrage, n'ont pas été faites : la baseline par modèle vision-langage (E1b), la comparaison avec la méthode sans paires de~\cite{rosetta}, le flow matching, et la comparaison à nombre de tirages égal entre ancres aléatoires et ancres en base sur les encodeurs finaux.
+\paragraph{Portée.} Le monde est petit, équilibré et de structure connue ; le noyau des paires positives est construit à partir des facteurs vrais, information dont un système réel ne dispose pas. Les résultats établissent qu'un appariement par la géométrie est possible dans ce cadre favorable et quantifient ce qu'il coûte ; ils ne disent rien des images naturelles.
+
+\paragraph{Validité statistique.} Les encodeurs n'ont qu'une graine (image) ou deux (texte), et l'appariement dépend de la graine texte. Chaque ligne du tableau~\ref{tab:gen} vient d'une seule exécution de la chaîne. Les intervalles de Wilson ignorent la corrélation entre images d'une même configuration.
+
+\paragraph{Mesure.} $\kappa$ est entraîné sur les mêmes photos que le DDPM ; il mesure la conformité des attributs, ni le réalisme ni la diversité. Le FID n'a pas été calculé.
+
+\paragraph{Expériences prévues et non faites.} Référence par modèle vision-langage ; comparaison avec~\cite{rosetta} ; flow matching ; échantillonneur à peu de pas pour l'hypothèse~\ref{hyp:h2}.
 
 \section{Conclusion}
 
-Sur MPI3D-real, deux JEPA entraînés séparément avec le même noyau de voisinage ont des géométries assez proches pour être appariés avec 18 images étiquetées, et cette correspondance suffit à générer des configurations jamais vues avec 87\,\% d'images entièrement conformes. Le nombre d'ancres minimal prédit par la théorie des symétries n'est pas atteint en pratique à cause des optimums locaux du solveur, et la relation entre les deux espaces n'est pas une rotation. Le levier de qualité restant est la taille du modèle de diffusion ; le levier de latence est le nombre de pas d'échantillonnage.
+Sur MPI3D-real, deux JEPA entraînés séparément avec la même loi de paires positives partagent assez de structure de voisinage pour que 18 images étiquetées suffisent à retrouver la correspondance de 87 à 96\,\% des 583 configurations selon la graine, puis à générer des configurations jamais vues avec une exactitude conjointe de 87\,\%. La théorie des symétries donne une borne inférieure sur le nombre d'ancres, non le nombre nécessaire en pratique, qui est fixé par les maxima locaux du solveur. La relation entre les deux espaces n'est pas une rotation, ce qui impose une carte non linéaire. La qualité restante se joue dans le modèle de diffusion.
 
-\begin{thebibliography}{9}
+\appendix
+\section{Hyperparamètres}
+\label{app:hyper}
+
+\begin{table}[h]
+\centering
 \small
+\begin{tabular}{@{}llllll@{}}
+\toprule
+Modèle & Paramètres & Pas & Lot & Optimiseur, taux & Divers \\
+\midrule
+Encodeur texte $g$ & 106\,k & 100\,000 & 512 paires & AdamW, $5\cdot10^{-4}$ & $\lambda=0{,}02$, décroissance $0{,}05$ \\
+Encodeur image $f$ & 1,8\,M & 100\,000 & 256 paires & AdamW, $2\cdot10^{-3}$ & $\lambda=0{,}05$, décroissance $0{,}05$ \\
+Carte $h$ & -- & 2000 & 583 & AdamW, $10^{-3}$ & décroissance $10^{-2}$ \\
+DDPM 32 canaux & 3,7\,M & 300\,000 & 128 & Adam, $2\cdot10^{-4}$ & abandon 0,1, $w=2$ \\
+DDPM 64 canaux & 14,9\,M & 200\,000 & 128 & Adam, $2\cdot10^{-4}$ & abandon 0,1, $w=2$ \\
+Classifieur $\kappa$ & -- & 50\,000 & 256 & Adam, $10^{-3}$ & 5 têtes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}
+\small
+\bibitem{huh} M. Huh, B. Cheung, T. Wang, P. Isola. \emph{The Platonic Representation Hypothesis}. ICML 2024, \href{https://arxiv.org/abs/2405.07987}{arXiv:2405.07987}.
 \bibitem{platonic} R. Balestriero, Y. LeCun. \emph{Proving and Improving the Platonic Representation Hypothesis with JEPAs}. \href{https://arxiv.org/abs/2610.39302}{arXiv:2610.39302}, 2026.
+\bibitem{critique} X. Li. \emph{Same-State Pairs Make One JEPA Proof of the Platonic Representation Hypothesis Vacuous}. \href{https://arxiv.org/abs/2611.16182}{arXiv:2611.16182}, 2026.
 \bibitem{symmetry} Xu, Kanan. \emph{More Data Cannot Break a Symmetry}. \href{https://arxiv.org/abs/2608.27651}{arXiv:2608.27651}, 2026.
+\bibitem{rosetta} Schnaus, Dagès, Cremers, Wang, Isola. \emph{Shared Geometry as a Rosetta Stone}. \href{https://arxiv.org/abs/2610.09411}{arXiv:2610.09411}, 2026.
 \bibitem{mpi3d} M. W. Gondal et al. \emph{On the Transfer of Inductive Bias from Simulation to the Real World: a New Disentanglement Dataset}. NeurIPS 2019, \href{https://arxiv.org/abs/1906.03292}{arXiv:1906.03292}.
 \bibitem{lejepa} R. Balestriero, Y. LeCun. \emph{LeJEPA: Provable and Scalable Self-Supervised Learning Without the Heuristics}. \href{https://arxiv.org/abs/2511.08544}{arXiv:2511.08544}, 2025.
 \bibitem{faq} J. T. Vogelstein et al. \emph{Fast Approximate Quadratic Programming for Graph Matching}. PLoS ONE 10(4), 2015.
 \bibitem{grave} E. Grave, A. Joulin, Q. Berthet. \emph{Unsupervised Alignment of Embeddings with Wasserstein Procrustes}. AISTATS 2019, \href{https://arxiv.org/abs/1805.11222}{arXiv:1805.11222}.
 \bibitem{ddpm} J. Ho, A. Jain, P. Abbeel. \emph{Denoising Diffusion Probabilistic Models}. NeurIPS 2020, \href{https://arxiv.org/abs/2006.11239}{arXiv:2006.11239}.
 \bibitem{cfg} J. Ho, T. Salimans. \emph{Classifier-Free Diffusion Guidance}. \href{https://arxiv.org/abs/2207.12598}{arXiv:2207.12598}, 2022.
-\bibitem{critique} X. Li. \emph{Same-State Pairs Make One JEPA Proof of the Platonic Representation Hypothesis Vacuous}. \href{https://arxiv.org/abs/2611.16182}{arXiv:2611.16182}, 2026.
-\bibitem{rosetta} Schnaus, Dagès, Cremers, Wang, Isola. \emph{Shared Geometry as a Rosetta Stone}. \href{https://arxiv.org/abs/2610.09411}{arXiv:2610.09411}, 2026.
 \end{thebibliography}
 
 \end{document}

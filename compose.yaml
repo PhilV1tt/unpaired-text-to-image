@@ -34,6 +34,7 @@ services:
     command: ["streamlit", "run", "app.py", "--server.address", "0.0.0.0", "--server.port", "8501", "--server.headless", "true"]
     environment:
       API_URL: http://api:8000
+      API_TOKEN: ${API_TOKEN:-}  # same token as the API, empty by default
     ports:
       - "127.0.0.1:${UI_PORT:-8501}:8501"
     depends_on:

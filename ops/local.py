@@ -70,6 +70,8 @@ def call(method: str, url: str, body: dict | None = None, timeout: float = 40, *
     """One HTTP call summarised for the evidence: status, latency, request id, JSON answer."""
     start = time.perf_counter()
     try:
+        if os.environ.get("API_TOKEN"):  # the bearer token of api.py, if it has one
+            headers.setdefault("Authorization", f"Bearer {os.environ['API_TOKEN']}")
         r = requests.request(method, url, json=body, timeout=timeout, headers=headers)
         answer = r.json() if "json" in r.headers.get("content-type", "") else r.text[:200]
         status, request_id = r.status_code, r.headers.get("X-Request-ID")

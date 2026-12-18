@@ -1,5 +1,4 @@
 """Attribute classifier: one small CNN, one head per factor of configurations.FACTORS.
-
 It rejects generated images whose attributes differ from the requested sheet (step 6)
 and it is the baseline and the metric of H1 / E1 / E2.
 Train: uv run python classifier.py [--data mpi3d_real.npz] [--generated generated.npz]

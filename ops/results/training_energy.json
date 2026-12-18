@@ -1,0 +1,51 @@
+{
+ "rows": [
+  {
+   "where": "DGX Spark spark, France",
+   "runs": 25,
+   "hours": 47.72,
+   "gpu_w": 49.62,
+   "gpu_kwh": 2.368,
+   "board_kwh_estimate": 5.87,
+   "gpu_gco2e": 122.9
+  },
+  {
+   "where": "DGX Spark spark2, France",
+   "runs": 10,
+   "hours": 60.71,
+   "gpu_w": 49.62,
+   "gpu_kwh": 3.013,
+   "board_kwh_estimate": 7.468,
+   "gpu_gco2e": 156.4
+  },
+  {
+   "where": "rented H100, EU-RO-1, d128_b2a_cos",
+   "runs": 1,
+   "hours": 6.87,
+   "gpu_w": 307.33,
+   "gpu_kwh": 2.11,
+   "status": "power read on this run",
+   "gpu_gco2e": null
+  },
+  {
+   "where": "rented H100, US-GA-2, small model",
+   "runs": 3,
+   "hours": 0.22,
+   "gpu_w": 307.33,
+   "gpu_kwh": 0.068,
+   "status": "power not read, H100 value assumed",
+   "gpu_gco2e": null
+  }
+ ],
+ "total": {
+  "final_model_hours": 13.59,
+  "final_model_gpu_kwh": 0.675,
+  "final_model_in_requests": 19781,
+  "final_model_gpu_gco2e": 35.0,
+  "gpu_kwh": 7.56,
+  "spark_gpu_kwh": 5.38,
+  "spark_board_kwh_estimate": 13.34,
+  "spark_gpu_gco2e": 279.3,
+  "spark_hours": 108.4
+ }
+}

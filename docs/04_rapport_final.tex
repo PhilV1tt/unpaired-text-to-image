@@ -744,7 +744,7 @@ H100 loué, 6 h 52 à 2,59~\$/h (modèle de diffusion de 100\,M de paramètres) 
 Claude Haiku 5.5, écriture et relecture de 25\,050 demandes, prix par lots & 4,39~\$ & C \\
 DGX Spark du groupe, déjà possédé & non facturé & ND \\
 Électricité de la lecture de 1000 demandes, B1 puis V2 (prix supposé 0,25~€/kWh) & 0,0028~€ ; 0,00013~€ & C, E \\
-Électricité des entraînements et des Spark hors évaluation & non mesurée & ND \\
+Électricité des entraînements sur les DGX Spark, 13,3~kWh estimés pour la carte entière (prix supposé 0,25~€/kWh) & environ 3,3~€ & E \\
 H100 loué, environ 30 min à 3,19~\$/h (trois entraînements du petit modèle) & environ 1,6~\$ & C \\
 \bottomrule
 \end{tabularx}
@@ -760,9 +760,11 @@ H100 loué, environ 30 min à 3,19~\$/h (trois entraînements du petit modèle) 
 
 \paragraph{Pourquoi les compteurs GPU donnent une borne basse.} Sur un DGX Spark, les compteurs NVML ont rapporté environ 31~\% de l'énergie d'entrée de la carte sur une tâche (GB10Bench~\cite{gb10}) ; la carte consomme 59~W au repos et 123~W en charge. Les valeurs de \texttt{nvidia-smi} omettent donc le reste de la machine. Toute énergie du rapport est une borne basse et ne sert qu'à comparer des systèmes mesurés de la même façon.
 
+\paragraph{Énergie des entraînements.} Aucun échantillonnage n'a tourné pendant les entraînements : leur énergie est calculée, pas mesurée (\texttt{ops/training\_energy.py}, résultat dans \texttt{ops/results/training\_energy.json}). Elle vaut la durée d'entraînement multipliée par une puissance GPU relevée une seule fois pendant un entraînement : 49,6~W à 96~\% de charge sur un DGX Spark, 307~W à 99~\% de charge sur le H100 (limite 310~W). Les durées des DGX Spark viennent des 35 journaux d'entraînement encore présents (\texttt{ops/results/training\_runs.csv}), de leur création à leur dernière écriture ; des entraînements ont tourné en même temps, donc le temps compté par machine est l'union des intervalles. Le total est d'environ 7,6~kWh de GPU, dont 0,675~kWh pour le modèle final, soit l'énergie d'environ 20\,000 requêtes de 16 images [C]. Ces valeurs restent des bornes basses, pour la raison du paragraphe précédent. Trois postes manquent : les deux entraînements de diffusion du 2 décembre, dont les journaux n'existent plus, les générations et évaluations, et les appels à l'API Claude. Les émissions des H100 ne sont pas calculées : leurs centres de données (EU-RO-1 et US-GA-2 chez RunPod) sont hors de France, et le facteur français ne s'y applique pas.
+
 \begin{table}[!htb]
 \centering\small
-\caption{Énergie de nos exécutions. Statuts : M (borne basse) et C.}
+\caption{Énergie de nos exécutions. Statuts : M (borne basse), C et E.}
 \label{tab:energy}
 \begin{tabularx}{\textwidth}{@{}LP{3.0cm}P{3.0cm}@{}}
 \toprule
@@ -770,8 +772,10 @@ Périmètre & Énergie & Émissions \\
 \midrule
 Lecture d'une demande, côté LLM (cinq systèmes) & 0 à 0,0112~Wh brut, selon le système (tableau~\ref{tab:cmp}) [M] & 0 à 0,00058~g [C] \\
 Génération d'une requête de 16 images, modèle final, DDIM 50 & 0,0341~Wh brut, 0,0245 au-dessus du repos, soit 0,0021~Wh par image [M, C] & 0,00177~g par requête [C] \\
-Entraînement du petit modèle (728~s sur H100) & ND & ND \\
-Entraînement du modèle de diffusion, H100 et Spark & ND (non mesuré) & ND \\
+Entraînement du modèle final, \texttt{d64\_b2a\_cos}, 13,6~h sur un DGX Spark & 0,675~kWh GPU [C] & 35~g [C] \\
+Tous les entraînements sur les deux DGX Spark, 35 journaux, 108,4~h & 5,38~kWh GPU [C] ; 13,3~kWh pour la carte entière à 123~W [E] & 279~g [C] ; 692~g [E] \\
+Modèle à 128 canaux, H100 loué, 6~h~52 & 2,11~kWh GPU [C] & ND (hors de France) \\
+Trois entraînements du petit modèle, H100 loué, 792~s & 0,068~kWh GPU [E] & ND (hors de France) \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -790,7 +794,7 @@ Entraînement du modèle de diffusion, H100 et Spark & ND (non mesuré) & ND \\
 \toprule
 Sujet & Ce qui manque & Pourquoi & Preuve & Prochaine action \\
 \midrule
-Énergie hors GPU et entraînements & Wh de la machine entière, énergie des entraînements & Seul le compteur GPU est lu ; entraînements non mesurés & Tableaux~\ref{tab:cmp} et~\ref{tab:gen} & Mesurer la prise ou la carte entière \\
+Énergie hors GPU et entraînements & Wh de la machine entière, énergie des entraînements & Seul le compteur GPU est lu ; l'énergie des entraînements est calculée à partir d'un seul relevé de puissance par machine & Tableaux~\ref{tab:cmp}, \ref{tab:gen} et~\ref{tab:energy} & Mesurer la prise ou la carte entière ; échantillonner la puissance pendant les entraînements \\
 Demandes d'utilisateurs & Test de J2 sur de vraies demandes & Test et entraînement écrits par des modèles & Section~\ref{sec:proto} & Recueillir des demandes réelles \\
 Incident et charge avec le vrai grand modèle, petit modèle dans l'image Docker & Rejeu complet & Le grand modèle est un serveur partagé ; l'image n'a pas la dépendance du petit modèle & \texttt{ops/results/} & Action 3 de la section~\ref{sec:go} \\
 Disjoncteur et hystérésis & Absents & Un rebond d'alerte, délai entier payé à chaque escalade pendant la panne & \texttt{incident-alerts.jsonl} & Action 2 de la section~\ref{sec:go} \\

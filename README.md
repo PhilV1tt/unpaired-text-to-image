@@ -67,7 +67,9 @@ J2, 150 demandes de test gelées, un seul passage, les deux modèles sur un GPU 
 
 La cascade lit mieux que le grand modèle seul (test de McNemar, p = 0,007) pour environ 23 fois moins d'énergie GPU (calculé). Elle ne gagne qu'une demande sur le petit modèle seul, ce qui n'est pas significatif. L'énergie vient du compteur du GPU, qui sous-estime la consommation de la machine. Les demandes de test et d'entraînement ont été écrites par des modèles, pas par des utilisateurs. La boucle sur les couches 12 à 15 du petit modèle ne donne pas de gain démontré (143 à 145 fiches exactes selon la variante).
 
-Preuves : `results/` (une mesure d'images par fichier), `multi_llm/results/` (seuil, test, traces réelles d'escalade, de question, de refus, de panne et de reprise), `ops/results/` (incident, alerte, charge, rollback, coût d'une génération).
+Énergie des entraînements, calculée et non mesurée (durée des journaux multipliée par une puissance GPU relevée une fois) : environ 7,6 kWh de GPU, dont 0,675 kWh pour le modèle de diffusion final, soit l'énergie d'environ 20 000 requêtes de 16 images. Sur les deux DGX Spark : 5,38 kWh de GPU en 108,4 h, soit 279 gCO2e au facteur français ; 13,3 kWh estimés pour la carte entière. Détail et limites dans `ops/training_energy.py`.
+
+Preuves : `results/` (une mesure d'images par fichier), `multi_llm/results/` (seuil, test, traces réelles d'escalade, de question, de refus, de panne et de reprise), `ops/results/` (incident, alerte, charge, rollback, coût d'une génération, énergie des entraînements).
 
 ## Lancer
 
@@ -170,6 +172,12 @@ Coût d'une génération, sur une machine avec un GPU NVIDIA :
 uv run python ops/generation_cost.py --diffusion checkpoints/d64_b2a_cos.pt --steps 50 --n 16
 ```
 
+Énergie des entraînements, à partir de `ops/results/training_runs.csv` :
+
+```
+uv run python ops/training_energy.py
+```
+
 ## Code
 
 | Fichier | Rôle |
@@ -183,7 +191,7 @@ uv run python ops/generation_cost.py --diffusion checkpoints/d64_b2a_cos.pt --st
 | `storage.py`, `api.py`, `app.py` | stockage SQLite, API FastAPI, interface Streamlit |
 | `multi_llm/schema.py`, `rules.py`, `small_lm.py`, `cascade.py` | contrat de la fiche, règles, petit modèle, cascade |
 | `multi_llm/make_data.py`, `evaluate_cascade.py`, `multi_llm/data/` | jeux de demandes, évaluation, séries gelées |
-| `ops/` | alerte, tableau de bord, incident, charge, rollback, coût d'une génération |
+| `ops/` | alerte, tableau de bord, incident, charge, rollback, coût d'une génération, énergie des entraînements |
 | `Dockerfile`, `compose.yaml`, `.github/workflows/ci.yml` | image, services, intégration continue |
 
 ## Contributions

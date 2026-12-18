@@ -77,13 +77,12 @@ def test_request_usage_and_training_arithmetic():
     assert request["V2"]["board_wh_estimate"] == pytest.approx(0.0305 / 0.31)
     assert request["B1"]["reading_share"] > request["V2"]["reading_share"]
     train = footprint.trainings()
-    low, high = train["h100_kwh"]
-    assert high == pytest.approx(2 * low)  # 700 W against 350 W
-    assert train["h100"]["diffusion_d128_100M"]["seconds"] == 6 * 3600 + 52 * 60
-    year = footprint.usage({"central": 1600}, request, (1.0, 2.0))["central"]
+    assert train["gpu_kwh"] == pytest.approx(train["spark_gpu_kwh"] + train["h100_gpu_kwh"])
+    assert train["spark_gpu_kwh"] > train["h100_gpu_kwh"] > 0
+    year = footprint.usage({"central": 1600}, request, 2.0)["central"]
     assert year["requests"] == 100
     assert year["gpu_kwh"] == pytest.approx(100 * 0.0305 / 1000)
-    assert year["years_to_equal_h100"][1] == pytest.approx(2 * year["years_to_equal_h100"][0])
+    assert year["years_to_equal_trainings"] == pytest.approx(2.0 / year["gpu_kwh"])
 
 
 def test_footprint_on_the_committed_results():

@@ -15,10 +15,6 @@
   "world_2024_iea": 445.0
  },
  "nvml_share": 0.31,
- "h100_w": [
-  350.0,
-  700.0
- ],
  "reading_wh": {
   "B0": 0.00018436457461346446,
   "B1": 0.011215114611477455,
@@ -51,32 +47,47 @@
   }
  },
  "trainings": {
-  "h100": {
-   "diffusion_d128_100M": {
-    "seconds": 24720,
-    "kwh_low": 2.4033333333333333,
-    "kwh_high": 4.806666666666667
+  "spark_gpu_kwh": 5.381,
+  "h100_gpu_kwh": 2.178,
+  "gpu_kwh": 7.559,
+  "rows": [
+   {
+    "where": "DGX Spark spark, France",
+    "runs": 25,
+    "hours": 47.72,
+    "gpu_w": 49.62,
+    "gpu_kwh": 2.368,
+    "board_kwh_estimate": 5.87,
+    "gpu_gco2e": 122.9
    },
-   "small_lm_three_runs": {
-    "seconds": 1800,
-    "kwh_low": 0.175,
-    "kwh_high": 0.35
+   {
+    "where": "DGX Spark spark2, France",
+    "runs": 10,
+    "hours": 60.71,
+    "gpu_w": 49.62,
+    "gpu_kwh": 3.013,
+    "board_kwh_estimate": 7.468,
+    "gpu_gco2e": 156.4
+   },
+   {
+    "where": "rented H100, EU-RO-1, d128_b2a_cos",
+    "runs": 1,
+    "hours": 6.87,
+    "gpu_w": 307.33,
+    "gpu_kwh": 2.11,
+    "status": "power read on this run",
+    "gpu_gco2e": null
+   },
+   {
+    "where": "rented H100, US-GA-2, small model",
+    "runs": 3,
+    "hours": 0.22,
+    "gpu_w": 307.33,
+    "gpu_kwh": 0.068,
+    "status": "power not read, H100 value assumed",
+    "gpu_gco2e": null
    }
-  },
-  "h100_kwh": [
-   2.578333333333333,
-   5.156666666666666
-  ],
-  "spark": {
-   "text_jepa_0": "100 000 steps",
-   "text_jepa_1": "100 000 steps",
-   "image_jepa": "100 000 steps",
-   "classifier": "50 000 steps",
-   "judge": "50 000 steps",
-   "diffusion_32": "300 000 steps",
-   "diffusion_64": "200 000 steps",
-   "diffusion_d64_b2a_cos": "150 000 steps"
-  }
+  ]
  },
  "usage": {
   "pessimiste": {
@@ -90,10 +101,7 @@
     "eu_2024_iea": 24.412216002561753,
     "world_2024_iea": 62.07677783508559
    },
-   "years_to_equal_h100": [
-    59.62222981049465,
-    119.2444596209893
-   ]
+   "years_to_equal_trainings": 174.7968074224418
   },
   "central": {
    "images": 60000,
@@ -106,10 +114,7 @@
     "eu_2024_iea": 73.23664800768526,
     "world_2024_iea": 186.2303335052568
    },
-   "years_to_equal_h100": [
-    19.87407660349822,
-    39.74815320699644
-   ]
+   "years_to_equal_trainings": 58.26560247414728
   },
   "optimiste": {
    "images": 150000,
@@ -122,10 +127,7 @@
     "eu_2024_iea": 183.09162001921314,
     "world_2024_iea": 465.575833763142
    },
-   "years_to_equal_h100": [
-    7.949630641399287,
-    15.899261282798575
-   ]
+   "years_to_equal_trainings": 23.306240989658907
   }
  },
  "idle_year": {

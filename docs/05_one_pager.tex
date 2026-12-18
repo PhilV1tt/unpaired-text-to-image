@@ -51,7 +51,7 @@ Deux encodeurs JEPA (images MPI3D-real 64\,px, descriptions texte) sont apparié
 Un classifieur d'attributs vérifie chaque image dans la boucle. Un juge distinct, entraîné à part et jamais utilisé dans la chaîne, mesure. Si le grand LLM est indisponible, la fiche du petit LLM est gardée en mode dégradé et une génération douteuse devient une question.
 
 \sect{Industrialisation}
-API avec santé, métriques, alerte, rollback, Docker et CI (113 tests, verte). Essais avec la vraie cascade et un faux grand LLM : l'alerte part 4,1\,s après la panne, puis rebondit une fois (pas d'hystérésis). En charge, 4 clients sur \texttt{/request} : P50 1636\,ms, 0 erreur. Verdict : go sous conditions pour la voie par fiche et pour les demandes libres (pilote interne, une machine, demandes écrites par des modèles).
+API avec santé, métriques, alerte, rollback, Docker et CI (141 tests, verte). Essais avec la vraie cascade et un faux grand LLM : l'alerte part 4,1\,s après la panne, puis rebondit une fois (pas d'hystérésis). En charge, 4 clients sur \texttt{/request} : P50 1636\,ms, 0 erreur. Verdict : go sous conditions pour la voie par fiche et pour les demandes libres (pilote interne, une machine, demandes écrites par des modèles).
 
 \columnbreak
 \sect{Résultats J1 (65 configurations de test)}
@@ -99,7 +99,7 @@ P. Vittet & méthode, expériences, mesures & \texttt{main}\\
 I. Zerdani & baseline et évaluation & PR \#12, \#1\\
 S. Hamadi & cadrage métier, ROI & PR \#2\\
 P. Y. Eyike & industrialisation, exploitation & PR \#3\\
-N. Attal & énergie et environnement & PR \#6--11\\
+N. Attal & énergie, sécurité, éthique & PR \#13\\
 \bottomrule
 \end{tabular}}
 \end{multicols}

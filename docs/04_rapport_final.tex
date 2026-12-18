@@ -554,7 +554,7 @@ README & Méthode, résultats, commandes d'entraînement, d'évaluation, d'API e
 Versions figées & Python et dépendances par \texttt{uv.lock} (torch 2.15.0, FastAPI 0.162.2, Streamlit 1.67.0) ; image de base \texttt{python:3.12-slim}, uv 0.13.10 & \texttt{uv.lock}, \texttt{Dockerfile} \\
 Réglages & Tous en variables d'environnement, valeurs par défaut dans \texttt{.env.example}, sans secret ; \texttt{.env} est ignoré par Git & \texttt{.env.example}, \texttt{.gitignore} \\
 Docker et Compose & Quatre services (API, interface, tableau de bord, alerte), ports liés à 127.0.0.1, utilisateur non root (uid 1000), checkpoints montés en lecture seule, aucun poids dans l'image (1,35 Go) ; essai de fumée dans le conteneur nu : 9 vérifications sur 9 ; l'image ne contient pas la dépendance du petit modèle, donc \texttt{/request} y répond par les règles, en mode dégradé & \texttt{compose.yaml}, \path{ops/results/docker.json} \\
-Intégration continue & Lint, 113 tests, essai de fumée de l'API sans poids, construction de l'image et essai de fumée du conteneur ; vert sur le dernier commit & \path{.github/workflows/ci.yml} \\
+Intégration continue & Lint, 141 tests, essai de fumée de l'API sans poids, construction de l'image et essai de fumée du conteneur ; vert sur le dernier commit & \path{.github/workflows/ci.yml} \\
 Version stable et candidate & Variable \texttt{DIFFUSION\_VERSION} ; l'empreinte du checkpoint est stockée avec chaque image & \texttt{ops/rollback.py} \\
 Santé et disponibilité & \texttt{/health} : le processus répond ; \texttt{/ready} : \emph{ok}, \emph{degraded} ou \emph{down} (503) selon les checkpoints, le stockage et les deux modèles & \texttt{api.py} \\
 \bottomrule
@@ -637,6 +637,8 @@ Aucune requête n'a reçu d'erreur 5xx pendant la panne. Le système a répondu 
 
 Aucune clé n'est dans Git : \texttt{.env} est ignoré, \texttt{.env.example} ne contient aucun secret, et le script de données lit son identifiant d'API à l'exécution. Une recherche de \og key \fg, \og secret \fg, \og password \fg{} et \og bearer \fg{} dans \texttt{ops/results/} ne trouve rien. Le texte des demandes n'est jamais journalisé : la ligne ne contient que le nombre de caractères. Un texte qui donne des ordres est traité comme une donnée : la sortie du grand modèle est contrainte par un schéma JSON à valeurs énumérées et revalidée par \texttt{schema.check}, et dix demandes d'injection sont dans la série de test. La taille d'une demande est limitée à 1000 caractères et l'identifiant de requête fourni par l'appelant est filtré par expression régulière. Aucun test de charge n'est dirigé vers l'infrastructure d'un tiers. Les images sont synthétiques, sans personne ; chaque décision de revue est stockée avec le nom du relecteur.
 
+\paragraph{Compléments de sécurité et d'éthique.} Ils sont détaillés dans \texttt{docs/08\_energie\_securite\_ethique.md} (Nour Attal). Une série de 24 demandes adverses couvre 14 types d'attaque (\texttt{multi\_llm/data/redteam.jsonl}), dont 14 ne doivent pas mener à une génération. Les règles seules lisent 19 fiches exactes sur 24, la cascade en mode dégradé 20 ; dans les deux cas, aucune génération erronée et aucun succès de l'attaquant [M]. La vraie cascade, avec ses deux modèles, n'a pas été passée sur cette série [ND]. Les caractères invisibles sont retirés avant toute lecture (\texttt{schema.clean}). L'API accepte un jeton optionnel sur toutes les routes sauf les sondes, désactivé par défaut. Chaque PNG enregistré porte une marque lisible par machine (\texttt{ai\_generated=true}, configuration, versions), que perd une image réencodée.
+
 \subsection{Verdict de mise en service}
 \label{sec:go}
 
@@ -648,7 +650,7 @@ Aucune clé n'est dans Git : \texttt{.env} est ignoré, \texttt{.env.example} ne
 \toprule
 Point & État & Preuve \\
 \midrule
-Tests et lint & fait & CI verte, 113 tests \\
+Tests et lint & fait & CI verte, 141 tests \\
 Image et conteneur sans poids, non root & fait & \texttt{docker.json} \\
 Santé, disponibilité, métriques, journaux corrélés & fait & \texttt{api.py}, \texttt{incident-api.jsonl} \\
 Retour arrière testé & fait & \texttt{rollback.jsonl} \\
@@ -762,6 +764,8 @@ H100 loué, environ 30 min à 3,19~\$/h (trois entraînements du petit modèle) 
 
 \paragraph{Énergie des entraînements.} Aucun échantillonnage n'a tourné pendant les entraînements : leur énergie est calculée, pas mesurée (\texttt{ops/training\_energy.py}, résultat dans \texttt{ops/results/training\_energy.json}). Elle vaut la durée d'entraînement multipliée par une puissance GPU relevée une seule fois pendant un entraînement : 49,6~W à 96~\% de charge sur un DGX Spark, 307~W à 99~\% de charge sur le H100 (limite 310~W). Les durées des DGX Spark viennent des 35 journaux d'entraînement encore présents (\texttt{ops/results/training\_runs.csv}), de leur création à leur dernière écriture ; des entraînements ont tourné en même temps, donc le temps compté par machine est l'union des intervalles. Le total est d'environ 7,6~kWh de GPU, dont 0,675~kWh pour le modèle final, soit l'énergie d'environ 20\,000 requêtes de 16 images [C]. Ces valeurs restent des bornes basses, pour la raison du paragraphe précédent. Trois postes manquent : les deux entraînements de diffusion du 2 décembre, dont les journaux n'existent plus, les générations et évaluations, et les appels à l'API Claude. Les émissions des H100 ne sont pas calculées : leurs centres de données (EU-RO-1 et US-GA-2 chez RunPod) sont hors de France, et le facteur français ne s'y applique pas.
 
+\paragraph{Ce que pèse chaque poste.} Ces rapports viennent de \texttt{ops/footprint.py} (Nour Attal). Sur une demande complète, lecture et 16 images, la lecture par la cascade pèse 1,4~\% de l'énergie GPU : la cascade divise par 23 l'énergie de la lecture, mais par 1,3 seulement celle de la demande [C]. Un DGX Spark laissé allumé au repos toute l'année consomme 135~kWh de GPU, environ 1000 fois les 0,13~kWh des 3750 demandes du scénario central [C, E]. Tous les entraînements valent environ 58 ans de cet usage [C, E]. Les leviers qui comptent sont donc de servir à la demande et de limiter les entraînements, avant d'optimiser encore la lecture.
+
 \begin{table}[!htb]
 \centering\small
 \caption{Énergie de nos exécutions. Statuts : M (borne basse), C et E.}
@@ -818,7 +822,7 @@ Philémon Vittet & Méthode et expériences : encodeurs JEPA, appariement sans p
 Ines Zerdani & Baseline E1 : classifieur d'attributs testé sur des combinaisons retirées ; README & PR \#12 fusionnée (\texttt{experiments/e1\_baseline.py}) ; PR \#1 fusionnée ; PR \#4 et \#5 fermées sans fusion \\
 Sidi Hamadi, GitHub Si-ham0 & Cadrage métier, business case et ROI ; README & PR \#2 fusionnée \\
 Patrick Yvan Eyike, GitHub patrickyvan & Industrialisation et exploitation ; README & PR \#3 fusionnée \\
-Nour Attal & Mesure de l'énergie et impact environnemental ; sécurité et éthique & PR \#6 à \#11 fusionnées (fin de ligne de deux fichiers de résultats) \\
+Nour Attal & Mesure de l'énergie et impact environnemental ; sécurité et éthique & PR \#13 fusionnée : \texttt{docs/08\_energie\_securite\_ethique.md}, mesure et empreinte d'énergie, 24 demandes adverses, jeton d'API, marque des PNG, 28 tests ; PR \#6 à \#11 \\
 \bottomrule
 \end{tabularx}
 \end{table}

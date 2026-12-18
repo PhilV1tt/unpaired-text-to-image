@@ -274,7 +274,7 @@ Route (20 requêtes) & Clients & P50 & P95 & Requêtes/s \\
 
 \vspace{2mm}
 \begin{minipage}{0.92\textwidth}\footnotesize
-CI : lint, 113 tests, test de démarrage, image Docker. Retour arrière : quatre redémarrages, /health en 0,6 s. Seul le grand modèle est remplacé par un serveur local factice : le vrai est partagé, il ne reçoit ni charge ni panne ; le factice se gèle et se rétablit. Verdict : GO sous conditions pour /generate et pour /request.
+CI : lint, 141 tests, test de démarrage, image Docker. Retour arrière : quatre redémarrages, /health en 0,6 s. Seul le grand modèle est remplacé par un serveur local factice : le vrai est partagé, il ne reçoit ni charge ni panne ; le factice se gèle et se rétablit. Verdict : GO sous conditions pour /generate et pour /request.
 \end{minipage}
 \end{frame}
 
@@ -323,6 +323,7 @@ Valeurs calculées à partir d'hypothèses. Coûts réels du projet : H100 loué
 \item cascade : une demande de plus que le petit modèle seul
 \item boucle dans le petit modèle : aucun gain (143, 144, 145 sur 150)
 \item demandes de test écrites par un modèle ; énergie : borne basse ; grand modèle factice dans les essais d'exploitation
+\item sécurité : 24 demandes adverses, aucune génération erronée avec les règles et le mode dégradé ; vraie cascade à passer
 \end{itemize}
 \end{frame}
 

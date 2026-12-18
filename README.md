@@ -69,6 +69,8 @@ La cascade lit mieux que le grand modèle seul (test de McNemar, p = 0,007) pour
 
 Énergie des entraînements, calculée et non mesurée (durée des journaux multipliée par une puissance GPU relevée une fois) : environ 7,6 kWh de GPU, dont 0,675 kWh pour le modèle de diffusion final, soit l'énergie d'environ 20 000 requêtes de 16 images. Sur les deux DGX Spark : 5,38 kWh de GPU en 108,4 h, soit 279 gCO2e au facteur français ; 13,3 kWh estimés pour la carte entière. Détail et limites dans `ops/training_energy.py`.
 
+Énergie, sécurité et éthique en détail : [docs/08_energie_securite_ethique.md](docs/08_energie_securite_ethique.md). Sur une demande complète, la lecture pèse 1,4 % de l'énergie GPU, le reste va aux 16 images. 24 demandes adverses ne produisent aucune génération erronée avec les règles et le mode dégradé ; la vraie cascade reste à passer sur cette série.
+
 Preuves : `results/` (une mesure d'images par fichier), `multi_llm/results/` (seuil, test, traces réelles d'escalade, de question, de refus, de panne et de reprise), `ops/results/` (incident, alerte, charge, rollback, coût d'une génération, énergie des entraînements).
 
 ## Lancer
@@ -191,7 +193,8 @@ uv run python ops/training_energy.py
 | `storage.py`, `api.py`, `app.py` | stockage SQLite, API FastAPI, interface Streamlit |
 | `multi_llm/schema.py`, `rules.py`, `small_lm.py`, `cascade.py` | contrat de la fiche, règles, petit modèle, cascade |
 | `multi_llm/make_data.py`, `evaluate_cascade.py`, `multi_llm/data/` | jeux de demandes, évaluation, séries gelées |
-| `ops/` | alerte, tableau de bord, incident, charge, rollback, coût d'une génération, énergie des entraînements |
+| `ops/` | alerte, tableau de bord, incident, charge, rollback, coût d'une génération, énergie des entraînements, mesure d'énergie d'une commande, empreinte |
+| `multi_llm/redteam.py`, `multi_llm/data/redteam.jsonl` | 24 demandes adverses et leur score |
 | `Dockerfile`, `compose.yaml`, `.github/workflows/ci.yml` | image, services, intégration continue |
 
 ## Contributions
@@ -202,4 +205,4 @@ uv run python ops/training_energy.py
 | Ines Zerdani | baseline et évaluation | PR #1 (`1e2c00a`), PR #12 (`experiments/e1_baseline.py`, script de la baseline E1, fusionnée ; résultats à venir) |
 | Sidi Hamadi | cadrage métier, business case et ROI | PR #2 (`63ffe2f`) |
 | Patrick Yvan Eyike | industrialisation et exploitation | PR #3 (`b88c0d8`) |
-| Nour Attal | mesure de l'énergie, impact environnemental, sécurité et éthique | [docs/08_energie_securite_ethique.md](docs/08_energie_securite_ethique.md), `ops/energy_meter.py`, `ops/footprint.py`, `multi_llm/redteam.py`, `tests/test_energy.py`, `tests/test_security.py` ; PR #6 à #11 (fin de ligne de deux fichiers de `multi_llm/results/`) |
+| Nour Attal | mesure de l'énergie, impact environnemental, sécurité et éthique | [docs/08_energie_securite_ethique.md](docs/08_energie_securite_ethique.md), `ops/energy_meter.py`, `ops/footprint.py`, `multi_llm/redteam.py`, `tests/test_energy.py`, `tests/test_security.py` (PR #13) ; PR #6 à #11 |

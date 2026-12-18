@@ -1,4 +1,4 @@
-"""Energy and carbon footprint of the project: inference measured, trainings estimated, usage.
+"""Energy and carbon footprint of the project: inference measured, trainings calculated, usage.
 
 Reads the measured inference energy (ops/results/generation_cost.jsonl, multi_llm/results/
 cascade_test.json) and the image volumes of the business case (docs/02_hypotheses_roi.csv), then
@@ -6,9 +6,10 @@ computes, with the status of every number:
     [M] measured (GPU counter, lower bound)   [C] computed from measured values
     [E] estimated (an assumption enters)      [ND] no source
 1. one request: reading (cascade V2, or large model alone B1) + 16 images, GPU and whole board;
-2. the trainings: H100 runs from their billed duration and a power range, Spark runs ND;
+2. the trainings: GPU kWh calculated by ops/training_energy.py (logged durations x one power
+   reading), on the DGX Sparks and on the rented H100;
 3. one year of use for each scenario of the business case, and how many years of use equal the
-   energy of the trainings;
+   GPU energy of the trainings;
 4. the sensitivity of the grams to the emission factor.
 Writes ops/results/footprint.json and prints a Markdown table.
 
@@ -23,6 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 GENERATION = ROOT / "ops/results/generation_cost.jsonl"
 CASCADE = ROOT / "multi_llm/results/cascade_test.json"
 ROI = ROOT / "docs/02_hypotheses_roi.csv"
+TRAINING = ROOT / "ops/results/training_energy.json"  # written by ops/training_energy.py
 OUT = ROOT / "ops/results/footprint.json"
 
 MODEL = ("d64_b2a_cos.pt", "DDIM 50")  # the model and sampler the API serves (README)
@@ -36,19 +38,6 @@ FACTORS = {  # gCO2e/kWh
 HOURS_PER_YEAR = 8760
 BOARD_IDLE_W = 59.0  # DGX Spark board at idle, GB10Bench as cited in the report [E]
 NVML_SHARE = 0.31  # GPU counter / board energy on a DGX Spark (GB10Bench, arXiv:2612.26400) [E]
-# H100 rented, variant not recorded: PCIe (TDP 350 W) or SXM (TDP 700 W). Power at TDP for the
-# whole run, GPU only: an order of magnitude, not a measure [E]. Durations from the bills [C].
-H100_W = (350.0, 700.0)
-H100_RUNS = {
-    "diffusion_d128_100M": 6 * 3600 + 52 * 60,  # 6 h 52, report table "Coûts réels"
-    "small_lm_three_runs": 30 * 60,  # about 30 min for three runs, same table
-}
-SPARK_RUNS = {  # steps from docs/data/*.log and the README; duration not logged [ND]
-    "text_jepa_0": "100 000 steps", "text_jepa_1": "100 000 steps",
-    "image_jepa": "100 000 steps", "classifier": "50 000 steps", "judge": "50 000 steps",
-    "diffusion_32": "300 000 steps", "diffusion_64": "200 000 steps",
-    "diffusion_d64_b2a_cos": "150 000 steps",
-}
 
 
 def read_generation(path: Path = GENERATION, model: tuple[str, str] = MODEL) -> dict:
@@ -85,17 +74,17 @@ def per_request(generation: dict, reading: dict) -> dict:
     return out
 
 
-def trainings() -> dict:
-    """kWh of the H100 runs for both power bounds [E]; Spark runs listed as ND."""
-    h100 = {name: {"seconds": s, "kwh_low": s * H100_W[0] / 3.6e6,
-                   "kwh_high": s * H100_W[1] / 3.6e6} for name, s in H100_RUNS.items()}
-    total = (sum(r["kwh_low"] for r in h100.values()), sum(r["kwh_high"] for r in h100.values()))
-    return {"h100": h100, "h100_kwh": total, "spark": SPARK_RUNS}
+def trainings(path: Path = TRAINING) -> dict:
+    """GPU kWh of the trainings, calculated by ops/training_energy.py [C], a lower bound."""
+    rows = json.loads(path.read_text())["rows"]
+    spark = sum(r["gpu_kwh"] for r in rows if "Spark" in r["where"])
+    h100 = sum(r["gpu_kwh"] for r in rows if "H100" in r["where"])
+    return {"spark_gpu_kwh": spark, "h100_gpu_kwh": h100, "gpu_kwh": spark + h100, "rows": rows}
 
 
-def usage(volumes: dict[str, int], request: dict, training_kwh: tuple[float, float]) -> dict:
-    """One year of use per scenario (V2 reading + generation), and years to equal the H100 kWh,
-    GPU energy against GPU energy."""
+def usage(volumes: dict[str, int], request: dict, training_kwh: float) -> dict:
+    """One year of use per scenario (V2 reading + generation), and years of use to equal the
+    trainings, GPU energy against GPU energy."""
     out = {}
     for scenario, images in volumes.items():
         requests = images / IMAGES_PER_REQUEST
@@ -105,8 +94,8 @@ def usage(volumes: dict[str, int], request: dict, training_kwh: tuple[float, flo
             "images": images, "requests": requests,
             "gpu_kwh": gpu_kwh, "board_kwh_estimate": board_kwh,
             "gco2e_board": grams(board_kwh * 1000),
-            # GPU against GPU: the H100 bounds count the GPU only, so does gpu_kwh
-            "years_to_equal_h100": (training_kwh[0] / gpu_kwh, training_kwh[1] / gpu_kwh),
+            # GPU against GPU: the training kWh count the GPU only, so does gpu_kwh
+            "years_to_equal_trainings": training_kwh / gpu_kwh,
         }
     return out
 
@@ -126,10 +115,10 @@ def build() -> dict:
     return {
         "sources": {"generation": generation["date"], "model": list(MODEL),
                     "cascade": str(CASCADE.relative_to(ROOT)), "roi": str(ROI.relative_to(ROOT))},
-        "factors_g_per_kwh": FACTORS, "nvml_share": NVML_SHARE, "h100_w": H100_W,
+        "factors_g_per_kwh": FACTORS, "nvml_share": NVML_SHARE,
         "reading_wh": reading, "image_request_wh": generation["wh_per_request"],
         "request": request, "trainings": train,
-        "usage": usage(read_volumes(), request, train["h100_kwh"]),
+        "usage": usage(read_volumes(), request, train["gpu_kwh"]),
         "idle_year": idle_year(generation),
         "large_alone_vs_cascade": request["B1"]["gpu_wh"] / request["V2"]["gpu_wh"],
     }
@@ -150,10 +139,10 @@ def markdown(f: dict) -> str:
         f"{r['V2']['board_wh_estimate'] * 51.9 / 1000:.5f} | E |",
         f"| Demande complète B1 + 16 images, GPU | {r['B1']['gpu_wh']:.4f} Wh | "
         f"{r['B1']['gco2e_gpu']['france_2024_ademe']:.5f} | C |",
-        f"| Entraînements H100 ({H100_W[0]:.0f} à {H100_W[1]:.0f} W) | "
-        f"{t['h100_kwh'][0]:.2f} à {t['h100_kwh'][1]:.2f} kWh | lieu inconnu, voir "
-        f"sensibilité | E |",
-        "| Entraînements sur les DGX Spark | non mesuré | — | ND |",
+        f"| Entraînements sur les DGX Spark, GPU | {t['spark_gpu_kwh']:.2f} kWh | "
+        f"{t['spark_gpu_kwh'] * 51.9:.0f} | C |",
+        f"| Entraînements sur H100 loué, GPU | {t['h100_gpu_kwh']:.2f} kWh | hors de France, "
+        f"voir sensibilité | C, E |",
         f"| Un an de machine allumée au repos, GPU ({f['idle_year']['gpu_idle_w']} W) | "
         f"{f['idle_year']['gpu_kwh']:.0f} kWh | {f['idle_year']['gpu_kwh'] * 51.9:.0f} | C, E |",
         f"| Idem, carte entière ({BOARD_IDLE_W:.0f} W) | {f['idle_year']['board_kwh']:.0f} kWh | "
@@ -168,13 +157,12 @@ def markdown(f: dict) -> str:
             f"{u['gco2e_board']['france_2024_ademe']:.1f} | E |")
     lines += ["", "Sensibilité des entraînements H100 au facteur d'émission (gCO2e) :", ""]
     for name, factor in FACTORS.items():
-        low, high = (k * factor for k in t["h100_kwh"])
-        lines.append(f"- {name} ({factor} g/kWh) : {low:.0f} à {high:.0f} g")
+        lines.append(f"- {name} ({factor} g/kWh) : {t['h100_gpu_kwh'] * factor:.0f} g")
     central = f["usage"].get("central")
     if central:
-        a, b = central["years_to_equal_h100"]
-        lines += ["", "Années d'usage (scénario central) pour égaler l'énergie des "
-                      f"entraînements H100, GPU contre GPU : {a:.0f} à {b:.0f} ans [E]."]
+        years = central["years_to_equal_trainings"]
+        lines += ["", "Années d'usage (scénario central) pour égaler l'énergie de tous les "
+                      f"entraînements, GPU contre GPU : {years:.0f} ans [C, E]."]
     ratio = f["large_alone_vs_cascade"]
     lines.append(f"Le grand modèle seul (B1) coûte {ratio:.2f} fois l'énergie GPU d'une demande "
                  "complète avec la cascade (V2) [C].")

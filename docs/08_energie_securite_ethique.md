@@ -2,13 +2,15 @@
 
 Nour Attal, 18 décembre 2026. Ce document est ma partie du projet. Il reprend la méthode de mesure du rapport final (section « Impact environnemental », section « Sécurité et éthique »), comble ce qui y était marqué ND quand c'est possible sans GPU, et ajoute des tests et des corrections.
 
+Les chiffres d'entraînement de la section 1 viennent de `ops/training_energy.py` (Philémon Vittet, 18 décembre) : durée des journaux multipliée par une puissance GPU relevée une fois, donc calculés et non mesurés.
+
 Statuts, comme dans le rapport : **M** mesuré (sortie d'un script exécuté), **C** calculé à partir de valeurs mesurées, **E** estimé (une hypothèse intervient), **ND** non disponible.
 
 ## Ce que j'ajoute au dépôt
 
 | Fichier | Rôle |
 |---|---|
-| `ops/energy_meter.py` | Mesure l'énergie GPU de n'importe quelle commande (même méthode que `ops/generation_cost.py` : `nvidia-smi` toutes les 200 ms, repos mesuré avant). Sert à mesurer les entraînements, aujourd'hui ND. |
+| `ops/energy_meter.py` | Mesure l'énergie GPU de n'importe quelle commande (même méthode que `ops/generation_cost.py` : `nvidia-smi` toutes les 200 ms, repos mesuré avant). Sert à mesurer les prochains entraînements ; ceux du projet n'ont pas été échantillonnés. |
 | `ops/footprint.py` → `ops/results/footprint.json` | Empreinte du projet : une demande complète, les entraînements, un an d'usage par scénario du business case, la machine au repos, la sensibilité au facteur d'émission. |
 | `multi_llm/data/redteam.jsonl` | 24 demandes adverses au-delà des 10 injections de la série de test, étiquetées selon `schema.py`, avec la cible de l'attaquant. |
 | `multi_llm/redteam.py` → `multi_llm/results/redteam_*.json` | Score d'un lecteur sur ces demandes : fiches exactes, générations erronées, succès de l'attaquant. |
@@ -23,7 +25,7 @@ Statuts, comme dans le rapport : **M** mesuré (sortie d'un script exécuté), *
 
 Inchangée par rapport au rapport : puissance du GPU entier lue par `nvidia-smi` toutes les 200 ms, intégrée sur la durée, puissance au repos mesurée avant. Facteur d'émission principal : 51,9 gCO₂e/kWh (ADEME Base Carbone V23.6, mix France 2024, ±10 %). Les compteurs GPU d'un DGX Spark ne rapportent qu'environ 31 % de l'énergie de la carte (GB10Bench) : toute valeur GPU est une **borne basse**. Quand je donne une valeur « carte entière », c'est la valeur GPU divisée par 0,31, donc **E**.
 
-Deux facteurs s'ajoutent pour ce qui ne tourne pas en France. Le H100 a été loué sans que le lieu soit noté. Pour ce cas, j'utilise l'intensité moyenne de l'UE (175 g/kWh en 2024) et la moyenne mondiale (445 g/kWh en 2024), toutes deux de l'AIE (Electricity Mid-Year Update 2025).
+Deux facteurs s'ajoutent pour ce qui ne tourne pas en France. Les H100 ont été loués hors de France (centres EU-RO-1 et US-GA-2 de RunPod). Pour eux, j'utilise l'intensité moyenne de l'UE (175 g/kWh en 2024) et la moyenne mondiale (445 g/kWh en 2024), toutes deux de l'AIE (Electricity Mid-Year Update 2025).
 
 ### Résultats (`uv run python ops/footprint.py`)
 
@@ -34,24 +36,24 @@ Deux facteurs s'ajoutent pour ce qui ne tourne pas en France. Le H100 a été lo
 | Demande complète, V2 + 16 images, GPU | 0,0346 Wh | 0,00180 | C |
 | Idem, carte entière (÷ 0,31) | 0,112 Wh | 0,0058 | E |
 | Demande complète, B1 (grand modèle seul) + 16 images, GPU | 0,0453 Wh | 0,00235 | C |
-| Entraînements sur H100 (diffusion 100 M, 6 h 52 ; petit modèle, ~30 min), 350 à 700 W | 2,6 à 5,2 kWh | voir sensibilité | E |
-| Entraînements sur les DGX Spark (JEPA, classifieurs, diffusions) | non mesuré | — | ND |
+| Entraînements sur les DGX Spark (JEPA, classifieurs, diffusions), 35 journaux, 108,4 h, GPU | 5,38 kWh | 279 | C |
+| Entraînements sur H100 loué (diffusion 100 M, 6 h 52 ; petit modèle, 792 s), GPU | 2,18 kWh | voir sensibilité | C, E |
 | Un an d'usage, scénario central (60 000 images, 3 750 demandes), carte | 0,42 kWh | 22 | E |
 | Un an de machine allumée au repos, GPU (15,4 W mesurés) | 135 kWh | 7 000 | C, E |
 | Idem, carte entière (59 W, GB10Bench) | 517 kWh | 26 800 | E |
 
-Sensibilité des entraînements H100 au lieu : 134 à 268 g en France, 451 à 902 g avec l'intensité de l'UE, 1,1 à 2,3 kg avec la moyenne mondiale (E).
+Sensibilité des entraînements H100 au lieu : 113 g avec le facteur français, 381 g avec l'intensité de l'UE, 969 g avec la moyenne mondiale (E).
 
 ### Ce que ces chiffres montrent
 
 1. **La génération d'images coûte presque toute l'énergie d'une demande.** La lecture par la cascade n'en représente que 1,4 % (C). Sur la lecture seule, la cascade consomme 23 fois moins que le grand modèle seul. Sur une demande complète, l'écart tombe à 1,3 fois (C). Le levier suivant est donc l'échantillonneur, pas le modèle de langage. DDIM à 25 pas consomme 0,0172 Wh au lieu de 0,0341 (M), mais son exactitude n'a été mesurée qu'avec un modèle antérieur, le vrai embedding et 520 images (0,935, comme à 50 pas). Elle ne l'a pas été avec le modèle final sur les 4 160 images du test. Il faut la mesurer avant de changer le réglage.
 2. **La machine au repos dépasse l'usage d'environ 1 000 fois.** Un DGX Spark allumé toute l'année pour servir 3 750 demandes consomme environ 1 000 fois plus au repos que pour les demandes elles-mêmes (C sur le GPU, E sur la carte). L'hypothèse d'une machine dédiée et toujours allumée est E. Pour Léa, l'action qui compte est de servir à la demande (démarrage sur requête, mise en veille) ou de mutualiser la machine, pas d'optimiser encore la cascade.
-3. **L'entraînement pèse plus que des années d'usage.** Les seuls entraînements sur H100 équivalent à 20 à 40 ans d'usage du scénario central, en comparant l'énergie GPU à l'énergie GPU (E), sans compter les entraînements sur les Spark, non mesurés. L'empreinte du projet est donc surtout celle de sa mise au point. C'est une raison de plus de garder le modèle de 64 canaux plutôt que celui de 128, qui est moins bon et consomme 2,6 fois plus par requête.
+3. **L'entraînement pèse plus que des années d'usage.** Tous les entraînements (environ 7,6 kWh de GPU) équivalent à environ 58 ans d'usage du scénario central, en comparant l'énergie GPU à l'énergie GPU (C, E). L'empreinte du projet est donc surtout celle de sa mise au point. C'est une raison de plus de garder le modèle de 64 canaux plutôt que celui de 128, qui est moins bon et consomme 2,6 fois plus par requête.
 4. **Le lieu de calcul change l'ordre de grandeur.** Le même kWh émet 3,4 fois plus avec l'intensité de l'UE et 8,6 fois plus avec la moyenne mondiale qu'en France. Pour une prochaine location de GPU, il faut noter la région du fournisseur.
 
 ### Ce qui n'est pas compté
 
-- L'énergie des entraînements sur les Spark : non mesurée. **Action :** les relancer sous `ops/energy_meter.py`, par exemple :
+- L'énergie des entraînements n'a pas été échantillonnée : elle est calculée, et les deux entraînements de diffusion du 2 décembre n'ont plus de journal. **Action :** lancer les prochains sous `ops/energy_meter.py`, par exemple :
   `uv run python ops/energy_meter.py --label diffusion_d64_b2a_cos -- uv run python diffusion.py --steps 150000 ...`
 - Le reste de la machine (CPU, mémoire, ventilation) : seulement estimé par le facteur 0,31.
 - La fabrication du matériel (empreinte grise du DGX Spark et du H100) : aucune donnée publiée fiable trouvée, ND.
@@ -108,7 +110,7 @@ Ces commandes demandent les poids et le GPU, que je n'ai pas eus pour ce travail
 SMALL_MODEL_DIR=checkpoints/small_lm LARGE_URL=http://127.0.0.1:8030 \
   uv run --group llm python multi_llm/redteam.py --system cascade
 
-# énergie du prochain entraînement (remplit une ligne ND)
+# énergie du prochain entraînement (mesurée au lieu de calculée)
 uv run python ops/energy_meter.py --label <nom> -- <commande d'entraînement>
 
 # empreinte mise à jour
@@ -118,7 +120,7 @@ uv run python ops/footprint.py
 ## 5. Notes pour l'oral (diapositives 12 et 16)
 
 **Diapositive 12, à ajouter après la phrase sur les seize images :**
-« Sur une demande complète, la lecture ne pèse que 1,4 % : la cascade divise par 23 l'énergie de la lecture, mais par 1,3 seulement celle de la demande. Le vrai poste est ailleurs. Une machine allumée toute l'année au repos consomme environ mille fois plus que les 3 750 demandes du scénario central, et les entraînements sur H100 valent vingt à quarante ans d'usage. Ces deux chiffres sont estimés. »
+« Sur une demande complète, la lecture ne pèse que 1,4 % : la cascade divise par 23 l'énergie de la lecture, mais par 1,3 seulement celle de la demande. Le vrai poste est ailleurs. Une machine allumée toute l'année au repos consomme environ mille fois plus que les 3 750 demandes du scénario central, et les entraînements valent environ cinquante-huit ans d'usage. Ces deux chiffres sont estimés. »
 
 **Question possible :** « Que faire pour réduire l'impact ? »
 « D'abord servir à la demande plutôt que garder la machine allumée. Ensuite mesurer l'exactitude de DDIM à 25 pas, qui divise l'énergie des images par deux. Enfin, noter la région du GPU loué : le même kWh émet jusqu'à huit fois plus selon le lieu. »

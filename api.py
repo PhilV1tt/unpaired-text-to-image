@@ -48,7 +48,7 @@ GPU_WAIT = float(os.environ.get("GPU_WAIT", 20))  # s a generation waits for the
 # the cascade reads these two at each call; /ready probes them
 LARGE_URL = os.environ.get("LARGE_URL", "http://127.0.0.1:8030")  # OpenAI-compatible server
 SMALL_MODEL_DIR = os.environ.get("SMALL_MODEL_DIR", "")  # fine-tuned small model, model.pt
-# module whose read(text, request_id) turns a free request into a sheet; ops/ has a stand-in
+# module whose read(text, request_id) turns a free request into a sheet
 CASCADE = os.environ.get("CASCADE", "multi_llm.cascade")
 READY_TIMEOUT = 2  # s, bound of the probe of the large LLM
 DEVICE = os.environ.get("DEVICE") or (

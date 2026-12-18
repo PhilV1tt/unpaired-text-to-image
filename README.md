@@ -115,6 +115,7 @@ uv run python ops/smoke.py --url http://127.0.0.1:8000
 uv run python ops/alert.py --log data/api.jsonl
 uv run streamlit run ops/dashboard.py -- --log data/api.jsonl --alerts data/alerts.jsonl
 uv run python ops/incident.py
+uv run python ops/load.py --url http://127.0.0.1:8000 --requests 20 --concurrency 4
 uv run python ops/rollback.py
 ```
 

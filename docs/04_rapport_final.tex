@@ -538,7 +538,7 @@ Coût par demande & Wh $\times$ prix du kWh supposé & C, prix E \\
 
 Les preuves sont dans \texttt{ops/results/}. Les essais du 18 décembre 2026 ont tourné sur un MacBook Pro (Apple M5, GPU MPS, génération DDIM à 50 pas, commit \texttt{676dbfe-dirty}) et le conteneur a été construit et testé sur un DGX Spark, en CPU.
 
-\paragraph{Ce qui est réel et ce qui est factice.} L'API, la cascade (\texttt{multi\_llm.cascade}), le petit modèle ajusté sur le GPU du Mac et le modèle de diffusion (\texttt{d64\_b2a\_mean} stable, \texttt{d64\_b2a\_cos} candidat) sont les vrais. Seul le grand modèle est remplacé par un faux serveur local (\texttt{ops/fake\_llm.py}, 127.0.0.1) : le vrai est un serveur partagé qui ne reçoit jamais de test de charge ni d'incident, alors que le faux peut être gelé puis rétabli. Les essais du 17 décembre, faits avec une cascade de substitution et deux faux serveurs, sont conservés dans \texttt{ops/results/2026-12-17-stand-in/} et ne sont plus cités.
+\paragraph{Ce qui est réel et ce qui est factice.} L'API, la cascade (\texttt{multi\_llm.cascade}), le petit modèle ajusté sur le GPU du Mac et le modèle de diffusion (\texttt{d64\_b2a\_mean} stable, \texttt{d64\_b2a\_cos} candidat) sont les vrais. Seul le grand modèle est remplacé par un faux serveur local (\texttt{ops/fake\_llm.py}, 127.0.0.1) : le vrai est un serveur partagé qui ne reçoit jamais de test de charge ni d'incident, alors que le faux peut être gelé puis rétabli. Les essais du 17 décembre, faits avec une cascade de substitution et deux faux serveurs, ne sont plus cités ; ils ont été retirés du dépôt et restent dans l'historique Git.
 
 \subsection{Reproductibilité et livraison}
 

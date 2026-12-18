@@ -191,4 +191,5 @@ uv run python ops/generation_cost.py --diffusion checkpoints/d64_b2a_cos.pt --st
 | Philémon Vittet | méthode, expériences J1 et J2, code, mesures | commits `7285562` (diffusion), `2eec72a` (multi_llm), `e2b8cfd` (exploitation) et l'historique du dépôt |
 | Ines Zerdani | baseline et évaluation | PR #1 (`1e2c00a`), PR #4 (baseline E1, non fusionnée) |
 | Sidi Hamadi | cadrage métier, business case et ROI | PR #2 (`63ffe2f`) |
-| Patrick Yvan Eyike | industrialisation et impact environnemental | PR #3 (`b88c0d8`) |
+| Patrick Yvan Eyike | industrialisation et exploitation | PR #3 (`b88c0d8`) |
+| Nour Attal | mesure de l'énergie, impact environnemental, sécurité et éthique | |

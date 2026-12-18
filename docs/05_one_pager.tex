@@ -4,7 +4,7 @@
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage[french]{babel}
-\usepackage[a4paper,margin=11mm,top=9mm,bottom=9mm]{geometry}
+\usepackage[a4paper,margin=11mm,top=8mm,bottom=7mm]{geometry}
 \usepackage{xcolor,tikz,multicol,booktabs,array,enumitem,hyperref,microtype}
 \usetikzlibrary{positioning,arrows.meta}
 \hypersetup{colorlinks,urlcolor=blue!50!black}
@@ -19,7 +19,7 @@
 \noindent\colorbox{blue!50!black}{\parbox{\dimexpr\textwidth-2\fboxsep}{\color{white}%
 {\large\bfseries Générer une image à partir d'un texte sans paires annotées}\\[1pt]
 {\footnotesize Projet fil rouge, MSc2 AI, ECE Paris. J1 \emph{Generative AI and Diffusion Models} et J2 \emph{Multi-LLM Architectures and Eco-Responsible AI}.\\
-Philémon Vittet, Ines Zerdani, Sidi Hamadi, Patrick Yvan Eyike. Dépôt : \href{https://github.com/PhilV1tt/unpaired-text-to-image}{\color{white}\underline{github.com/PhilV1tt/unpaired-text-to-image}}}}}
+Philémon Vittet, Ines Zerdani, Sidi Hamadi, Patrick Yvan Eyike, Nour Attal. \href{https://github.com/PhilV1tt/unpaired-text-to-image}{\color{white}\underline{github.com/PhilV1tt/unpaired-text-to-image}}}}}
 \vspace{3pt}
 
 \begin{multicols}{2}
@@ -93,11 +93,12 @@ Cascade, cache de prompt & 146 & 19 & 0,00038\\
 {\small
 \begin{tabular}{@{}p{1.9cm}p{4.6cm}l@{}}
 \toprule
-Membre & Rôle & Réf.\\\midrule
-P. Vittet & méthode, expériences J1 et J2, code, mesures (75+ commits) & \texttt{main}\\
-I. Zerdani & baseline et évaluation (à confirmer) & PR \#4, \#1\\
-S. Hamadi & cadrage métier, business case, ROI (à confirmer) & PR \#2\\
-P. Y. Eyike & industrialisation, impact environnemental (à confirmer) & PR \#3\\
+Membre & Rôle (* à confirmer) & Réf.\\\midrule
+P. Vittet & méthode, expériences, mesures & \texttt{main}\\
+I. Zerdani* & baseline et évaluation & PR \#4, \#1\\
+S. Hamadi* & cadrage métier, ROI & PR \#2\\
+P. Y. Eyike* & industrialisation, exploitation & PR \#3\\
+N. Attal* & énergie et environnement & --\\
 \bottomrule
 \end{tabular}}
 \end{multicols}

@@ -779,7 +779,7 @@ Entraînement du modèle de diffusion, H100 et Spark & ND (non mesuré) & ND \\
 %==============================================================
 \section{Limites, blocages et travaux non faits}
 
-\paragraph{Limites de méthode.} Le tableau de génération du filtre d'accord et les modèles finaux viennent d'un seul tirage d'ancres. La série de test de J2 a été écrite par un modèle de langage, et les données d'entraînement par un autre : les scores sont probablement optimistes, beaucoup de demandes sont télégraphiques. Chaque système de J2 est évalué en une exécution, et une exécution d'entraînement déplace le score de développement d'environ 2 demandes ; les écarts de 1 à 3 fiches ne sont pas des différences établies. Le grand modèle lit moins bien que le petit modèle ajusté, donc la cascade ne gagne qu'une demande sur lui. Le juge est notre propre classifieur, entraîné sur les mêmes photos que le générateur ; il mesure la conformité des attributs, pas le réalisme. Les GPU sont partagés : les durées de J1 sont comparables entre elles mais pas absolues. Le modèle à 128 canaux a perdu face au modèle à 64 canaux. L'énergie est une borne basse, qui ne compte que le GPU. Le 18 décembre, l'entraînement du petit modèle sur le DGX Spark, à côté du serveur du grand modèle, a saturé la mémoire unifiée ; le garde-fou \texttt{earlyoom} a arrêté ce serveur à 12:50. L'évaluation a été relancée ensuite, en inférence seule. Règle de runbook : aucun entraînement sur la machine qui sert. Les rôles de quatre membres sont à confirmer.
+\paragraph{Limites de méthode.} Le tableau de génération du filtre d'accord et les modèles finaux viennent d'un seul tirage d'ancres. La série de test de J2 a été écrite par un modèle de langage, et les données d'entraînement par un autre : les scores sont probablement optimistes, beaucoup de demandes sont télégraphiques. Chaque système de J2 est évalué en une exécution, et une exécution d'entraînement déplace le score de développement d'environ 2 demandes ; les écarts de 1 à 3 fiches ne sont pas des différences établies. Le grand modèle lit moins bien que le petit modèle ajusté, donc la cascade ne gagne qu'une demande sur lui. Le juge est notre propre classifieur, entraîné sur les mêmes photos que le générateur ; il mesure la conformité des attributs, pas le réalisme. Les GPU sont partagés : les durées de J1 sont comparables entre elles mais pas absolues. Le modèle à 128 canaux a perdu face au modèle à 64 canaux. L'énergie est une borne basse, qui ne compte que le GPU. Le 18 décembre, l'entraînement du petit modèle sur le DGX Spark, à côté du serveur du grand modèle, a saturé la mémoire unifiée ; le garde-fou \texttt{earlyoom} a arrêté ce serveur à 12:50. L'évaluation a été relancée ensuite, en inférence seule. Règle de runbook : aucun entraînement sur la machine qui sert.
 
 \begin{table}[!htb]
 \centering\scriptsize
@@ -804,17 +804,17 @@ Baselines E1 et E1b & Classifieur seul, modèle vision-langage & Script E1 fusio
 
 \begin{table}[!htb]
 \centering\small
-\caption{Rôles et traces dans le dépôt. Les rôles des quatre coéquipiers sont proposés par Philémon Vittet et restent à confirmer.}
+\caption{Rôles et traces dans le dépôt.}
 \label{tab:contrib}
 \begin{tabularx}{\textwidth}{@{}P{3.0cm}LL@{}}
 \toprule
 Membre & Rôle & Trace \\
 \midrule
 Philémon Vittet & Méthode et expériences : encodeurs JEPA, appariement sans paires, diffusion, petit modèle de langage et cascade, évaluation & Plus de 75 commits sur \texttt{main} \\
-Ines Zerdani (à confirmer) & Baseline E1 : classifieur d'attributs testé sur des combinaisons retirées ; README & PR \#12 fusionnée (\texttt{experiments/e1\_baseline.py}) ; PR \#1 fusionnée ; PR \#4 et \#5 fermées sans fusion \\
-Sidi Hamadi, GitHub Si-ham0 (à confirmer) & Cadrage métier, business case et ROI ; README & PR \#2 fusionnée \\
-Patrick Yvan Eyike, GitHub patrickyvan (à confirmer) & Industrialisation et exploitation ; README & PR \#3 fusionnée \\
-Nour Attal (à confirmer) & Mesure de l'énergie et impact environnemental ; sécurité et éthique & PR \#6 à \#11 fusionnées (fin de ligne de deux fichiers de résultats) \\
+Ines Zerdani & Baseline E1 : classifieur d'attributs testé sur des combinaisons retirées ; README & PR \#12 fusionnée (\texttt{experiments/e1\_baseline.py}) ; PR \#1 fusionnée ; PR \#4 et \#5 fermées sans fusion \\
+Sidi Hamadi, GitHub Si-ham0 & Cadrage métier, business case et ROI ; README & PR \#2 fusionnée \\
+Patrick Yvan Eyike, GitHub patrickyvan & Industrialisation et exploitation ; README & PR \#3 fusionnée \\
+Nour Attal & Mesure de l'énergie et impact environnemental ; sécurité et éthique & PR \#6 à \#11 fusionnées (fin de ligne de deux fichiers de résultats) \\
 \bottomrule
 \end{tabularx}
 \end{table}

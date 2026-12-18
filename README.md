@@ -178,6 +178,7 @@ uv run python ops/generation_cost.py --diffusion checkpoints/d64_b2a_cos.pt --st
 | `alignment.py`, `mapping.py`, `anchors.py`, `control.py` | appariement sans paires, carte texte vers image, études des ancres |
 | `diffusion.py`, `generate.py` | U-Net conditionné, DDPM et DDIM, chaîne complète sur le test |
 | `classifier.py`, `evaluate.py` | classifieur d'attributs, juge et distance de Fréchet |
+| `experiments/e1_baseline.py` | baseline E1 : le classifieur seul sur photos réelles, plusieurs graines (`uv run python -m experiments.e1_baseline`) |
 | `storage.py`, `api.py`, `app.py` | stockage SQLite, API FastAPI, interface Streamlit |
 | `multi_llm/schema.py`, `rules.py`, `small_lm.py`, `cascade.py` | contrat de la fiche, règles, petit modèle, cascade |
 | `multi_llm/make_data.py`, `evaluate_cascade.py`, `multi_llm/data/` | jeux de demandes, évaluation, séries gelées |
@@ -189,7 +190,7 @@ uv run python ops/generation_cost.py --diffusion checkpoints/d64_b2a_cos.pt --st
 | Membre | Rôle | Traces |
 |---|---|---|
 | Philémon Vittet | méthode, expériences J1 et J2, code, mesures | commits `7285562` (diffusion), `2eec72a` (multi_llm), `e2b8cfd` (exploitation) et l'historique du dépôt |
-| Ines Zerdani | baseline et évaluation | PR #1 (`1e2c00a`), PR #4 (baseline E1, non fusionnée) |
+| Ines Zerdani | baseline et évaluation | PR #1 (`1e2c00a`), PR #12 (`experiments/e1_baseline.py`, script de la baseline E1, fusionnée ; résultats à venir) |
 | Sidi Hamadi | cadrage métier, business case et ROI | PR #2 (`63ffe2f`) |
 | Patrick Yvan Eyike | industrialisation et exploitation | PR #3 (`b88c0d8`) |
-| Nour Attal | mesure de l'énergie, impact environnemental, sécurité et éthique | |
+| Nour Attal | mesure de l'énergie, impact environnemental, sécurité et éthique | PR #6 à #11 (fin de ligne de deux fichiers de `multi_llm/results/`) |

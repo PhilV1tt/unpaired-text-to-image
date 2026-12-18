@@ -171,7 +171,7 @@ U-Net 32 canaux & 0,811 & 1720 \\
 
 Le 32 canaux atteint 0,811 ici et 0,763 dans l'article~\cite{doc03} : ce dernier utilisait le classifieur de contrôle comme mesure, ici le juge distinct. Les deux valeurs sont mesurées, avec deux juges différents.
 
-Deux alternatives n'ont pas été comparées. Le classifieur d'attributs seul entraîné sur les photos réelles (E1) et un modèle vision-langage généraliste (E1b) n'ont pas de résultat : la demande de fusion (PR \#4) du classifieur d'Ines a été fermée sans fusion, et le modèle vision-langage n'a pas été essayé. Elles restent non disponibles (ND).
+Deux alternatives n'ont pas été comparées. Le classifieur d'attributs seul entraîné sur les photos réelles (E1) et un modèle vision-langage généraliste (E1b) n'ont pas de résultat : le script de la baseline E1 d'Ines, \texttt{experiments/e1\_baseline.py}, est fusionné (PR \#12) mais ses exécutions ne sont pas encore versées au dépôt, et le modèle vision-langage n'a pas été essayé. Elles restent non disponibles (ND).
 
 \subsection{Le filtre d'accord, résultat principal}
 \label{sec:agree}
@@ -794,7 +794,7 @@ Sujet & Ce qui manque & Pourquoi & Preuve & Prochaine action \\
 Demandes d'utilisateurs & Test de J2 sur de vraies demandes & Test et entraînement écrits par des modèles & Section~\ref{sec:proto} & Recueillir des demandes réelles \\
 Incident et charge avec le vrai grand modèle, petit modèle dans l'image Docker & Rejeu complet & Le grand modèle est un serveur partagé ; l'image n'a pas la dépendance du petit modèle & \texttt{ops/results/} & Action 3 de la section~\ref{sec:go} \\
 Disjoncteur et hystérésis & Absents & Un rebond d'alerte, délai entier payé à chaque escalade pendant la panne & \texttt{incident-alerts.jsonl} & Action 2 de la section~\ref{sec:go} \\
-Baselines E1 et E1b & Classifieur seul, modèle vision-langage & PR \#4 fermée sans fusion ; modèle vision-langage non essayé & \texttt{docs/03}, section limites & Reprendre E1 d'Ines ; décider si E1b reste utile \\
+Baselines E1 et E1b & Classifieur seul, modèle vision-langage & Script E1 fusionné (PR \#12), résultats non versés ; modèle vision-langage non essayé & \texttt{docs/03}, section limites & Verser les résultats de E1 ; décider si E1b reste utile \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -811,10 +811,10 @@ Baselines E1 et E1b & Classifieur seul, modèle vision-langage & PR \#4 fermée 
 Membre & Rôle & Trace \\
 \midrule
 Philémon Vittet & Méthode et expériences : encodeurs JEPA, appariement sans paires, diffusion, petit modèle de langage et cascade, évaluation & Plus de 75 commits sur \texttt{main} \\
-Ines Zerdani (à confirmer) & Baseline E1 : classifieur d'attributs testé sur des combinaisons retirées ; README & PR \#4, commit \texttt{ad633fd}, \texttt{experiments/e1\_baseline.py}, fermée sans fusion ; PR \#1 fusionnée ; PR \#5 (\texttt{classifier.py}) fermée sans fusion \\
+Ines Zerdani (à confirmer) & Baseline E1 : classifieur d'attributs testé sur des combinaisons retirées ; README & PR \#12 fusionnée (\texttt{experiments/e1\_baseline.py}) ; PR \#1 fusionnée ; PR \#4 et \#5 fermées sans fusion \\
 Sidi Hamadi, GitHub Si-ham0 (à confirmer) & Cadrage métier, business case et ROI ; README & PR \#2 fusionnée \\
 Patrick Yvan Eyike, GitHub patrickyvan (à confirmer) & Industrialisation et exploitation ; README & PR \#3 fusionnée \\
-Nour Attal (à confirmer) & Mesure de l'énergie et impact environnemental ; sécurité et éthique & Aucun commit dans le dépôt \\
+Nour Attal (à confirmer) & Mesure de l'énergie et impact environnemental ; sécurité et éthique & PR \#6 à \#11 fusionnées (fin de ligne de deux fichiers de résultats) \\
 \bottomrule
 \end{tabularx}
 \end{table}

@@ -1,0 +1,138 @@
+{
+ "sources": {
+  "generation": "2026-12-18T12:39:49+00:00",
+  "model": [
+   "d64_b2a_cos.pt",
+   "DDIM 50"
+  ],
+  "cascade": "multi_llm/results/cascade_test.json",
+  "roi": "docs/02_hypotheses_roi.csv"
+ },
+ "factors_g_per_kwh": {
+  "france_2024_ademe": 51.9,
+  "france_2025_ademe": 46.1,
+  "eu_2024_iea": 175.0,
+  "world_2024_iea": 445.0
+ },
+ "nvml_share": 0.31,
+ "h100_w": [
+  350.0,
+  700.0
+ ],
+ "reading_wh": {
+  "B0": 0.00018436457461346446,
+  "B1": 0.011215114611477455,
+  "V2": 0.0004955975350589448,
+  "V2opt": 0.0003823418326178574
+ },
+ "image_request_wh": 0.0341,
+ "request": {
+  "V2": {
+   "gpu_wh": 0.03459559753505894,
+   "board_wh_estimate": 0.11159870172599658,
+   "reading_share": 0.014325450935099753,
+   "gco2e_gpu": {
+    "france_2024_ademe": 0.0017955115120695591,
+    "france_2025_ademe": 0.0015948570463662174,
+    "eu_2024_iea": 0.0060542295686353146,
+    "world_2024_iea": 0.01539504090310123
+   }
+  },
+  "B1": {
+   "gpu_wh": 0.045315114611477456,
+   "board_wh_estimate": 0.1461777890692821,
+   "reading_share": 0.24749169692350023,
+   "gco2e_gpu": {
+    "france_2024_ademe": 0.0023518544483356802,
+    "france_2025_ademe": 0.002089026783589111,
+    "eu_2024_iea": 0.007930145057008555,
+    "world_2024_iea": 0.02016522600210747
+   }
+  }
+ },
+ "trainings": {
+  "h100": {
+   "diffusion_d128_100M": {
+    "seconds": 24720,
+    "kwh_low": 2.4033333333333333,
+    "kwh_high": 4.806666666666667
+   },
+   "small_lm_three_runs": {
+    "seconds": 1800,
+    "kwh_low": 0.175,
+    "kwh_high": 0.35
+   }
+  },
+  "h100_kwh": [
+   2.578333333333333,
+   5.156666666666666
+  ],
+  "spark": {
+   "text_jepa_0": "100 000 steps",
+   "text_jepa_1": "100 000 steps",
+   "image_jepa": "100 000 steps",
+   "classifier": "50 000 steps",
+   "judge": "50 000 steps",
+   "diffusion_32": "300 000 steps",
+   "diffusion_64": "200 000 steps",
+   "diffusion_d64_b2a_cos": "150 000 steps"
+  }
+ },
+ "usage": {
+  "pessimiste": {
+   "images": 20000,
+   "requests": 1250.0,
+   "gpu_kwh": 0.04324449691882368,
+   "board_kwh_estimate": 0.13949837715749572,
+   "gco2e_board": {
+    "france_2024_ademe": 7.239965774474028,
+    "france_2025_ademe": 6.430875186960553,
+    "eu_2024_iea": 24.412216002561753,
+    "world_2024_iea": 62.07677783508559
+   },
+   "years_to_equal_h100": [
+    59.62222981049465,
+    119.2444596209893
+   ]
+  },
+  "central": {
+   "images": 60000,
+   "requests": 3750.0,
+   "gpu_kwh": 0.129733490756471,
+   "board_kwh_estimate": 0.4184951314724872,
+   "gco2e_board": {
+    "france_2024_ademe": 21.71989732342208,
+    "france_2025_ademe": 19.29262556088166,
+    "eu_2024_iea": 73.23664800768526,
+    "world_2024_iea": 186.2303335052568
+   },
+   "years_to_equal_h100": [
+    19.87407660349822,
+    39.74815320699644
+   ]
+  },
+  "optimiste": {
+   "images": 150000,
+   "requests": 9375.0,
+   "gpu_kwh": 0.32433372689117757,
+   "board_kwh_estimate": 1.046237828681218,
+   "gco2e_board": {
+    "france_2024_ademe": 54.299743308555215,
+    "france_2025_ademe": 48.23156390220415,
+    "eu_2024_iea": 183.09162001921314,
+    "world_2024_iea": 465.575833763142
+   },
+   "years_to_equal_h100": [
+    7.949630641399287,
+    15.899261282798575
+   ]
+  }
+ },
+ "idle_year": {
+  "gpu_idle_w": 15.4,
+  "gpu_kwh": 134.904,
+  "board_idle_w": 59.0,
+  "board_kwh": 516.84
+ },
+ "large_alone_vs_cascade": 1.3098520574924435
+}

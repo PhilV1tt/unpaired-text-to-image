@@ -120,6 +120,7 @@ def message(sheet: dict[str, str], decision: str) -> str:
 
 
 def read(text: str, request_id: str) -> dict:
+    text = schema.clean(text)  # invisible characters out before any reader sees the text
     cfg = settings()
     t0 = time.perf_counter()
     small = load_small(cfg["small_dir"])

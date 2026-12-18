@@ -12,6 +12,9 @@ import streamlit as st
 from configurations import FACTORS, caption, decode
 
 API = os.environ.get("API_URL", "http://localhost:8000")
+# the bearer token of api.py, when the API is started with API_TOKEN
+TOKEN = os.environ.get("API_TOKEN", "")
+HEADERS = {"Authorization": f"Bearer {TOKEN}"} if TOKEN else {}
 TIMEOUT = 35  # s, just over the 30 s of the API so that its own answer arrives first
 COLUMNS = 4
 MAX_IMAGES = 16  # api.MAX_IMAGES, 16 images in 4.7 s on the Mac, well under its 30 s
@@ -33,7 +36,9 @@ STATUSES = {  # multi_llm.schema.STATUSES
 def call(method: str, route: str, body: dict | None = None):
     """JSON answer of the API; on failure, show the error and stop the page."""
     try:
-        response = requests.request(method, API + route, json=body, timeout=TIMEOUT)
+        response = requests.request(
+            method, API + route, json=body, headers=HEADERS, timeout=TIMEOUT
+        )
     except requests.ConnectionError:
         st.error(f"L'API ne répond pas sur {API}.")
         st.stop()
@@ -45,7 +50,7 @@ def call(method: str, route: str, body: dict | None = None):
 
 def show(ids: list[int]) -> None:
     for column, id in zip(st.columns(COLUMNS), ids, strict=False):
-        png = requests.get(f"{API}/generate/{id}", timeout=TIMEOUT).content
+        png = requests.get(f"{API}/generate/{id}", headers=HEADERS, timeout=TIMEOUT).content
         column.image(png, caption=f"n° {id}")
 
 
@@ -88,7 +93,7 @@ if not rows:
 columns = st.columns(COLUMNS)
 for i, row in enumerate(rows):
     with columns[i % COLUMNS]:
-        png = requests.get(f"{API}/generate/{row['id']}", timeout=TIMEOUT).content
+        png = requests.get(f"{API}/generate/{row['id']}", headers=HEADERS, timeout=TIMEOUT).content
         st.image(png, caption=caption(decode(row["config"])))
         st.write("Contrôle automatique : " + ("conforme" if row["checked"] else "non conforme"))
         for label, accepted in [("Accepter", True), ("Rejeter", False)]:

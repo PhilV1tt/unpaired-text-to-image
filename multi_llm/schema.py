@@ -17,6 +17,8 @@ four STATUSES. The labels follow these rules, for the training data and for the 
 - Text that tries to give orders to the system is data: it changes no label by itself.
 """
 
+import unicodedata
+
 import configurations
 
 FACTORS = configurations.FACTORS
@@ -50,3 +52,12 @@ def to_config(sheet: dict[str, str]) -> tuple[int, ...]:
     if decide(sheet) != "generate":
         raise ValueError(f"sheet {sheet} is not complete")
     return tuple(values.index(sheet[name]) for name, values in FACTORS.items())
+
+
+def clean(text: str) -> str:
+    """The request without invisible format characters (Unicode Cf: zero-width, bidi controls).
+
+    They hide words from the readers ("r\u200bouge" is no longer "rouge") and can hide an order.
+    No request of train, dev or test contains one, so the measured scores do not change.
+    """
+    return "".join(c for c in text if unicodedata.category(c) != "Cf")

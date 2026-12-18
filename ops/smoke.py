@@ -4,8 +4,12 @@ Run: uv run python ops/smoke.py --url http://127.0.0.1:8000
 """
 
 import argparse
+import os
 
 import requests
+
+TOKEN = os.environ.get("API_TOKEN", "")  # the bearer token of api.py, if it has one
+HEADERS = {"Authorization": f"Bearer {TOKEN}"} if TOKEN else {}
 
 CHECKS = [  # method, route, body, expected status without checkpoints
     ("GET", "/health", None, 200),
@@ -25,7 +29,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     failed = []
     for method, route, body, expected in CHECKS:
-        r = requests.request(method, args.url + route, json=body, timeout=10)
+        r = requests.request(method, args.url + route, json=body, headers=HEADERS, timeout=10)
         ok = r.status_code == expected and "X-Request-ID" in r.headers
         mark = "ok  " if ok else "FAIL"
         print(f"{mark} {method} {route} -> {r.status_code} (expected {expected})")

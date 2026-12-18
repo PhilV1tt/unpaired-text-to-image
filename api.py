@@ -11,6 +11,7 @@ Run: uv run uvicorn api:app --port 8000 --no-access-log
 import asyncio
 import functools
 import hashlib
+import hmac
 import importlib
 import json
 import os
@@ -71,6 +72,11 @@ DIFFUSION = DIFFUSION_FILES[DIFFUSION_VERSION]
 MAX_IMAGES = 16  # 64-channel U-Net, 50 DDIM steps, Apple M5 GPU: 4 images in 1.3 s, 16 in 4.7 s
 MAX_TEXT = 1000  # characters of a free request
 ID = re.compile(r"[A-Za-z0-9._-]{1,64}")  # an X-Request-ID we accept from the caller
+# If set, every route but OPEN needs "Authorization: Bearer <API_TOKEN>". Unset (the default),
+# the API relies on listening on 127.0.0.1 only, as in compose.yaml.
+API_TOKEN = os.environ.get("API_TOKEN", "")
+OPEN = {"/health", "/ready", "/metrics"}  # probes of Docker, ops/smoke.py and the dashboard
+REVIEWER = r"^[\w .'-]{1,64}$"  # a name, no markup or line break: it is stored and displayed
 
 app = FastAPI()
 REQUEST_ID: ContextVar[str] = ContextVar("REQUEST_ID", default="-")
@@ -97,7 +103,7 @@ class Free(BaseModel):
 class Decision(BaseModel):
     id: int
     accepted: bool
-    reviewer: str
+    reviewer: str = Field(pattern=REVIEWER)
 
 
 # Metrics in the Prometheus text format, kept in memory by plain counters.
@@ -172,6 +178,14 @@ def log(line: dict) -> None:
             f.write(text + "\n")
 
 
+def authorised(request: Request) -> bool:
+    """True without API_TOKEN, for an open route, or with the right bearer token."""
+    if not API_TOKEN or request.url.path in OPEN:
+        return True
+    given = request.headers.get("authorization", "").encode()
+    return hmac.compare_digest(given, f"Bearer {API_TOKEN}".encode())
+
+
 @app.middleware("http")
 async def operate(request: Request, call_next):
     """Request id, bounded time, metrics and log line of every request."""
@@ -183,13 +197,17 @@ async def operate(request: Request, call_next):
     limit = ALIGN_TIMEOUT if request.url.path == "/align" else TIMEOUT
     DEADLINE.set(time.monotonic() + limit)
     start = time.perf_counter()
-    try:
-        response = await asyncio.wait_for(call_next(request), limit)
-    except TimeoutError:
-        response = JSONResponse({"detail": f"{request.url.path} took more than {limit} s"}, 504)
-    except Exception as e:  # an unexpected failure still gets its log line and its id
-        fields["error"] = f"{type(e).__name__}: {e}"
-        response = JSONResponse({"detail": f"{request.url.path} failed: {fields['error']}"}, 500)
+    if not authorised(request):  # refused before any work, still logged and counted
+        response = JSONResponse({"detail": "missing or wrong bearer token"}, 401)
+    else:
+        try:
+            response = await asyncio.wait_for(call_next(request), limit)
+        except TimeoutError:
+            response = JSONResponse({"detail": f"{request.url.path} took more than {limit} s"}, 504)
+        except Exception as e:  # an unexpected failure still gets its log line and its id
+            fields["error"] = f"{type(e).__name__}: {e}"
+            detail = f"{request.url.path} failed: {fields['error']}"
+            response = JSONResponse({"detail": detail}, 500)
     seconds = time.perf_counter() - start
     route = request.scope.get("route")
     route = route.path if route else "unmatched"  # the template, so /generate/{id} is one route

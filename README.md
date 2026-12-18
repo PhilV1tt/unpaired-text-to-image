@@ -202,4 +202,4 @@ uv run python ops/training_energy.py
 | Ines Zerdani | baseline et évaluation | PR #1 (`1e2c00a`), PR #12 (`experiments/e1_baseline.py`, script de la baseline E1, fusionnée ; résultats à venir) |
 | Sidi Hamadi | cadrage métier, business case et ROI | PR #2 (`63ffe2f`) |
 | Patrick Yvan Eyike | industrialisation et exploitation | PR #3 (`b88c0d8`) |
-| Nour Attal | mesure de l'énergie, impact environnemental, sécurité et éthique | PR #6 à #11 (fin de ligne de deux fichiers de `multi_llm/results/`) |
+| Nour Attal | mesure de l'énergie, impact environnemental, sécurité et éthique | [docs/08_energie_securite_ethique.md](docs/08_energie_securite_ethique.md), `ops/energy_meter.py`, `ops/footprint.py`, `multi_llm/redteam.py`, `tests/test_energy.py`, `tests/test_security.py` ; PR #6 à #11 (fin de ligne de deux fichiers de `multi_llm/results/`) |
